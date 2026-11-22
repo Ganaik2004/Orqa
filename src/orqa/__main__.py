@@ -2,12 +2,15 @@
 import typer 
 
 from orqa import __version__
+from orqa.cli import project
 
 app = typer.Typer(
     name = "orqa",
     help="Local-first orchestrator for parallel AI coding agents.",
     no_args_is_help=True,
 )
+
+app.add_typer(project.app , name = "project")
 
 @app.callback()
 def main_callback(

@@ -33,7 +33,7 @@ class Store:
 
     def __init__(self , db_path : Path | None = None ) -> None:
         if db_path is None:
-            db_path = ensure_data_dir / ".orqa.db"
+            db_path = ensure_data_dir() / ".orqa.db"
         db_path.parent.mkdir(parents = True , exist_ok=True)
         self.conn = sqlite3.connect(str(db_path))
         self.conn.row_factory = sqlite3.Row
