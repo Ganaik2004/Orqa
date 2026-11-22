@@ -3,7 +3,7 @@ import time
 
 import typer
 
-from orqa.cli.output import die, success
+from orqa.cli.output import die, success , print_json , print_table
 from orqa.errors import CliError, ConflictError
 from orqa.git_utils.prefix import PrefixError, generate_project_prefix, make_unique_prefix
 from orqa.git_utils.repo import detect_default_branch, is_git_repo
@@ -19,6 +19,9 @@ def _now_iso() -> str:
 def _resolve_path(path: str) -> str:
     return os.path.abspath(os.path.expanduser(path))
 
+def _sorted_projects(projects:list[Project]) -> list[Project]:
+    return sorted(projects , key = lambda p : (p.created_at , p.id))
+
 @app.command("add")
 def add(
 path: str = typer.Argument(..., help="Path to the project directory."),
@@ -32,6 +35,51 @@ prefix: str | None = typer.Option(None, "--prefix", help="1-6 lowercase alnum pr
 
     success(f"Project added: {project.id}")
     print(project.id)
+
+@app.command("ls")
+def ls(json: bool = typer.Option(False , "--json" , help="Emit a single JSON value."),)-> None:
+    store = Store()
+    try:
+        projects = store.get_all_projects()
+    finally:
+        store.close()
+
+
+    projects = _sorted_projects(projects)
+
+    if json:
+        print_json([p.to_wire() for p in projects])
+
+    rows = [[p.id, p.name, p.path] for p in projects]
+    print_table(["ID", "Name", "Path"], rows)
+
+
+@app.command("info")
+def info(project_id: str = typer.Argument(...,help= "Project id."),
+         json: bool  = typer.Option(False,"--json" , help = "Emit a single JSON value.")
+         ) -> None:
+    store = Store()
+    try:
+        project = store.get_project(project_id)
+    finally:
+        store.close()
+
+    if project is None:
+        die(f"Project '{project_id}' not found" , 2)
+
+    if json:
+        print_json(project.to_wire())
+
+    rows = [
+        ["ID", project.id],
+        ["Name", project.name],
+        ["Path", project.path],
+        ["Prefix", project.prefix],
+        ["Git", str(project.is_git).lower()],
+        ["Created", project.created_at],
+    ]
+    print_table(["Field", "Value"], rows)
+
 
 
 def _add_project(path: str , name: str | None , prefix: str | None) -> Project:

@@ -1,3 +1,5 @@
+import json
+
 from typer.testing import CliRunner
 
 from orqa.__main__ import app
@@ -5,10 +7,16 @@ from orqa.__main__ import app
 runner = CliRunner()
 
 
-def _add(tmp_path, monkeypatch, project_dir, *args):
+def _invoke(tmp_path, monkeypatch, *args):
     monkeypatch.setenv("ORQA_HOME", str(tmp_path))
-    return runner.invoke(app, ["project", "add", str(project_dir), *args])
+    return runner.invoke(app, list(args))
 
+
+def _add(tmp_path, monkeypatch, project_dir, *args):
+    return _invoke(tmp_path, monkeypatch, "project", "add", str(project_dir), *args)
+
+
+# --- add ---
 
 def test_add_non_git_accepted(tmp_path, monkeypatch):
     d = tmp_path / "my-app"
@@ -59,3 +67,59 @@ def test_add_duplicate_prefix_exit_3(tmp_path, monkeypatch):
     _add(tmp_path, monkeypatch, a, "--prefix", "ab")
     result = _add(tmp_path, monkeypatch, b, "--prefix", "ab")
     assert result.exit_code == 3
+
+
+# --- ls ---
+
+def test_ls_lists_projects(tmp_path, monkeypatch):
+    a = tmp_path / "one"
+    b = tmp_path / "two"
+    a.mkdir()
+    b.mkdir()
+    _add(tmp_path, monkeypatch, a)
+    _add(tmp_path, monkeypatch, b)
+    result = _invoke(tmp_path, monkeypatch, "project", "ls")
+    assert result.exit_code == 0
+    assert "one" in result.stdout
+    assert "two" in result.stdout
+
+
+def test_ls_json_returns_array(tmp_path, monkeypatch):
+    d = tmp_path / "my-app"
+    d.mkdir()
+    _add(tmp_path, monkeypatch, d)
+    result = _invoke(tmp_path, monkeypatch, "project", "ls", "--json")
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert isinstance(data, list)
+    assert data[0]["id"] == "my-app"
+    assert data[0]["name"] == "my-app"
+
+
+# --- info ---
+
+def test_info_shows_fields(tmp_path, monkeypatch):
+    d = tmp_path / "my-app"
+    d.mkdir()
+    _add(tmp_path, monkeypatch, d)
+    result = _invoke(tmp_path, monkeypatch, "project", "info", "my-app")
+    assert result.exit_code == 0
+    assert "my-app" in result.stdout
+    assert "Prefix" in result.stdout
+
+
+def test_info_json_returns_object(tmp_path, monkeypatch):
+    d = tmp_path / "my-app"
+    d.mkdir()
+    _add(tmp_path, monkeypatch, d)
+    result = _invoke(tmp_path, monkeypatch, "project", "info", "my-app", "--json")
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert data["id"] == "my-app"
+    assert data["isGit"] is False
+    assert "defaultBranch" not in data
+
+
+def test_info_unknown_exit_2(tmp_path, monkeypatch):
+    result = _invoke(tmp_path, monkeypatch, "project", "info", "nope")
+    assert result.exit_code == 2

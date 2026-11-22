@@ -8,7 +8,7 @@ YELLOW = "\x1b[33m"
 RESET = "\x1b[0m"
 
 def print_json(value:Any) -> None:
-    print(json.dump(value , indent=2 , ensure_ascii = False))
+    print(json.dumps(value , indent=2 , ensure_ascii = False))
     sys.exit(0)
 
 def format_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
