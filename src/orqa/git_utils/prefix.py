@@ -1,4 +1,5 @@
-from typing import Callable
+from collections.abc import Callable
+
 
 class PrefixError(Exception):
     """Unable to allocate the unique prefix for a stem."""

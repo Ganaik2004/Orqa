@@ -1,15 +1,18 @@
-import json 
+import json
 import sys
-from typing import Any , Sequence
+from collections.abc import Sequence
+from typing import Any
 
 GREEN = "\x1b[32m"
 RED = "\x1b[31m"
 YELLOW = "\x1b[33m"
 RESET = "\x1b[0m"
 
-def print_json(value:Any) -> None:
-    print(json.dumps(value , indent=2 , ensure_ascii = False))
+
+def print_json(value: Any) -> None:
+    print(json.dumps(value, indent=2, ensure_ascii=False))
     sys.exit(0)
+
 
 def format_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
     col_widths = [len(h) for h in headers]
@@ -31,6 +34,7 @@ def format_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> list[
 def print_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> None:
     for line in format_table(headers, rows):
         print(line)
+
 
 def die(message: str, code: int | None = None) -> None:
     """Print an error to stderr and exit with the given code (default 1)."""

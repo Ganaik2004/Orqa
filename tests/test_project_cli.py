@@ -7,9 +7,9 @@ from orqa.__main__ import app
 runner = CliRunner()
 
 
-def _invoke(tmp_path, monkeypatch, *args):
+def _invoke(tmp_path, monkeypatch, *args, stdin_input=None):
     monkeypatch.setenv("ORQA_HOME", str(tmp_path))
-    return runner.invoke(app, list(args))
+    return runner.invoke(app, list(args), input=stdin_input)
 
 
 def _add(tmp_path, monkeypatch, project_dir, *args):
@@ -17,6 +17,7 @@ def _add(tmp_path, monkeypatch, project_dir, *args):
 
 
 # --- add ---
+
 
 def test_add_non_git_accepted(tmp_path, monkeypatch):
     d = tmp_path / "my-app"
@@ -71,6 +72,7 @@ def test_add_duplicate_prefix_exit_3(tmp_path, monkeypatch):
 
 # --- ls ---
 
+
 def test_ls_lists_projects(tmp_path, monkeypatch):
     a = tmp_path / "one"
     b = tmp_path / "two"
@@ -98,6 +100,7 @@ def test_ls_json_returns_array(tmp_path, monkeypatch):
 
 # --- info ---
 
+
 def test_info_shows_fields(tmp_path, monkeypatch):
     d = tmp_path / "my-app"
     d.mkdir()
@@ -122,4 +125,30 @@ def test_info_json_returns_object(tmp_path, monkeypatch):
 
 def test_info_unknown_exit_2(tmp_path, monkeypatch):
     result = _invoke(tmp_path, monkeypatch, "project", "info", "nope")
+    assert result.exit_code == 2
+
+
+# --- rm ---
+
+
+def test_rm_confirms_and_removes(tmp_path, monkeypatch):
+    d = tmp_path / "my-app"
+    d.mkdir()
+    _add(tmp_path, monkeypatch, d)
+    result = _invoke(tmp_path, monkeypatch, "project", "rm", "my-app", stdin_input="my-app\n")
+    assert result.exit_code == 0
+    assert _invoke(tmp_path, monkeypatch, "project", "info", "my-app").exit_code == 2
+
+
+def test_rm_wrong_confirmation_exit_1(tmp_path, monkeypatch):
+    d = tmp_path / "my-app"
+    d.mkdir()
+    _add(tmp_path, monkeypatch, d)
+    result = _invoke(tmp_path, monkeypatch, "project", "rm", "my-app", stdin_input="wrong\n")
+    assert result.exit_code == 1
+    assert _invoke(tmp_path, monkeypatch, "project", "info", "my-app").exit_code == 0
+
+
+def test_rm_unknown_exit_2(tmp_path, monkeypatch):
+    result = _invoke(tmp_path, monkeypatch, "project", "rm", "nope", stdin_input="nope\n")
     assert result.exit_code == 2

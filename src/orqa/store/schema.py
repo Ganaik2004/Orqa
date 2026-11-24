@@ -1,5 +1,6 @@
 import sqlite3
 
+
 def ensure_schema(conn: sqlite3.Connection) -> None:
     """Create the projects table if absent and apply required pragmas."""
     conn.execute("PRAGMA journal_mode = WAL")

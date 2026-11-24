@@ -1,5 +1,6 @@
 from enum import IntEnum
 
+
 class ExitCode(IntEnum):
     SUCCESS = 0
     FAILURE = 1
@@ -7,6 +8,7 @@ class ExitCode(IntEnum):
     CONFLICT = 3
     DAEMON_DOWN = 4
     UNAUTHORIZED = 5
+
 
 class CliError(Exception):
     def __init__(self, message: str, exit_code: int = ExitCode.FAILURE) -> None:
@@ -24,4 +26,3 @@ class ConflictError(CliError):
     def __init__(self, message: str, conflict_with: str | None = None) -> None:
         super().__init__(message, ExitCode.CONFLICT)
         self.conflict_with = conflict_with
-
