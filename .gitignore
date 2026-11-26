@@ -1,5 +1,30 @@
-
+# Python
 .venv/
 __pycache__/
+*.py[cod]
 *.egg-info/
+
+# Tool caches
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Build / packaging
+build/
+dist/
+
+# Secrets / env
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
