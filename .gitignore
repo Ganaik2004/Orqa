@@ -28,3 +28,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Pipeline outputs
+artifacts/
+reports/
+.orqa-test-home/
