@@ -3,6 +3,16 @@ pipeline {
     options {
         skipDefaultCheckout(true)
         timestamps()
+        disableConcurrentBuild()
+        timeout(time: 15 , unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+    environment {
+        VENV = "${WORKSPACE}/.venv"
+        DEPLOY_ROOT =  '/opt/cicd-demo/python'
+        ORQA_HOME = "${WORKSPACE}/.orqa-test-home"
+        PIP_DISABLE_PIP_VERSION_CHECK = "1"
+
     }
     stages {
         stage("Checkout") {
@@ -20,6 +30,22 @@ pipeline {
                 python3 -c "import ensurepip , venv"
                 git --version
                 '''
+            }
+        }
+
+        stage('Demo: how sh works') {
+            steps {
+                sh 'readlink -f /bin/sh'
+                sh 'cd /tmp && pwd'
+                sh 'pwd'
+                sh 'export MY_VAR=hello'
+                sh 'echo "MY_VAR is [$MY_VAR]"'
+                sh 'echo "VENV=$VENV"'
+                sh 'echo "ORQA_HOME=$ORQA_HOME"'
+                sh 'false | cat; echo "failure inside the pipe was hidden"'
+                sh 'echo "Shell filled: $BUILD_NUMBER"'
+                sh "echo \"Groovy filled: ${env.BUILD_NUMBER}\""
+                sh 'sleep 0'
             }
         }
     }
