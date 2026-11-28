@@ -98,6 +98,20 @@ pipeline {
             }
         }
 
+        stage('Deploy') {
+            when { branch 'main' }
+            steps {
+                sh 'echo "PLACEHOLDER: would deploy build $BUILD_NUMBER from $BRANCH_NAME"'
+            }
+        }
+        
+        stage('Smoke Test') {
+            when { branch 'main' }
+            steps {
+                sh 'echo "PLACEHOLDER: would smoke test the deployed app"'
+            }
+        }
+
     }
     post {
         success { echo "Build OK on branch ${env.BRANCH_NAME}" }
