@@ -68,6 +68,36 @@ pipeline {
                 }
             }
         }
+
+        stage("Build") {
+            steps {
+                sh '''
+                rm -rf dist build
+                "$VENV/bin/python" -m build --wheel
+                ls -l dist
+                test "$(ls dist/*.whl | wc -l)" -eq 1
+                '''
+            }
+        }
+        stage("Package Artifact") {
+            steps {
+                sh '''
+                rm -rf artifacts
+                mkdir -p artifacts
+                cp dist/*.whl artifacts/
+                {
+                    echo "build_number=$BUILD_NUMBER"
+                    echo "commit=$(git rev-parse HEAD)"
+                    echo "branch=&BRANCH_NAME"
+                    echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                    echo "sha256=$(sha256sum artifacts/*.whl | cut -d' ' -f1)"
+                } > artifacts/BUILD_INFO.txt
+                cat artifacts/BUILD_INFO.txt
+                '''
+                archiveArtifacts artifacts: 'artifacts/*', fingerprint: true, onlyIfSuccessful: true
+            }
+        }
+
     }
     post {
         success { echo "Build OK on branch ${env.BRANCH_NAME}" }
