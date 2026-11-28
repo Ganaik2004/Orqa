@@ -33,3 +33,6 @@ Thumbs.db
 artifacts/
 reports/
 .orqa-test-home/
+
+# Tool config
+.commandcode
