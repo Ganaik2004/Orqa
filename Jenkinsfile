@@ -46,6 +46,28 @@ pipeline {
                 }
             }
         }
+
+        stage('Lint') {
+            steps {
+                sh '"$VENV/bin/ruff" check src tests'
+            }
+        }
+
+        stage("Tests") {
+            steps {
+                sh '''
+                rm -rf reports "$ORQA_HOME" .coverage
+                mkdir -p reports
+                "$VENV/bin/pytest" -q --junitxml=reports/junit.xml --cov=orqa --cov-report=term --cov-report=xml:reports/coverage.xml
+                '''
+            }
+            post {
+                always {
+                    junit testResults: 'reports/junit.xml', allowEmptyResults: true
+                
+                }
+            }
+        }
     }
     post {
         success { echo "Build OK on branch ${env.BRANCH_NAME}" }
