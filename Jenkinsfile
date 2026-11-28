@@ -33,19 +33,17 @@ pipeline {
             }
         }
 
-        stage('Demo: how sh works') {
+        stage('Install Dependencies') {
             steps {
-                sh 'readlink -f /bin/sh'
-                sh 'cd /tmp && pwd'
-                sh 'pwd'
-                sh 'export MY_VAR=hello'
-                sh 'echo "MY_VAR is [$MY_VAR]"'
-                sh 'echo "VENV=$VENV"'
-                sh 'echo "ORQA_HOME=$ORQA_HOME"'
-                sh 'false | cat; echo "failure inside the pipe was hidden"'
-                sh 'echo "Shell filled: $BUILD_NUMBER"'
-                sh "echo \"Groovy filled: ${env.BUILD_NUMBER}\""
-                sh 'sleep 0'
+                retry(2) {
+                    sh '''
+                    rm -rf "$VENV"
+                    python3 -m venv "$VENV"
+                    "$VENV/bin/pip" install -c constraints.txt -e ".[dev]"
+                    "$VENV/bin/pip" check
+                    "$VENV/bin/pip" list
+                    '''
+                }
             }
         }
     }
