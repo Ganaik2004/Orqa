@@ -3,7 +3,7 @@ pipeline {
     options {
         skipDefaultCheckout(true)
         timestamps()
-        disableConcurrentBuild()
+        disableConcurrentBuilds()
         timeout(time: 15 , unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
