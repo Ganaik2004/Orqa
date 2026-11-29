@@ -101,14 +101,14 @@ pipeline {
         stage('Deploy') {
             when { branch 'main' }
             steps {
-                sh 'echo "PLACEHOLDER: would deploy build $BUILD_NUMBER from $BRANCH_NAME"'
+                sh 'bash scripts/deploy.sh'
             }
         }
         
         stage('Smoke Test') {
             when { branch 'main' }
             steps {
-                sh 'echo "PLACEHOLDER: would smoke test the deployed app"'
+                sh 'bash scripts/smoke_test.sh'
             }
         }
 
