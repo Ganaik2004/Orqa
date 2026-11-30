@@ -1,5 +1,4 @@
 import os
-import time
 
 import typer
 
@@ -10,13 +9,13 @@ from orqa.git_utils.prefix import PrefixError, generate_project_prefix, make_uni
 from orqa.git_utils.repo import detect_default_branch, is_git_repo
 from orqa.git_utils.slugify import is_safe_project_id, slugify
 from orqa.store.store import Store
+from orqa.timeutil import now_iso
 from orqa.types import Project
 
 app = typer.Typer(name="project", help="Register and manage projects.")
 
 
-def _now_iso() -> str:
-    return str(int(time.time() * 1000))
+
 
 
 def _resolve_path(path: str) -> str:
@@ -192,7 +191,7 @@ def _add_project(path: str, name: str | None, prefix: str | None) -> Project:
             prefix=wanted_prefix,
             is_git=is_git,
             default_branch=default_branch,
-            created_at=_now_iso(),
+            created_at=now_iso(),
             hidden=False,
         )
 

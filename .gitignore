@@ -36,3 +36,6 @@ reports/
 
 # Tool config
 .commandcode
+
+# Course tooling (coach-managed, not part of the deliverable)
+.course/
