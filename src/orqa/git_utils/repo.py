@@ -1,7 +1,19 @@
 import subprocess
 
+"""
+
+Unified place for all git commands.
+
+Every other file in the project calls these functions
+instead of running git directly.
+"""
+
+
 
 class GitError(Exception):
+    """
+    Raised exception when the git command fails.
+    """
     def __init__(self, git_args : list[str] , stderr : str) -> None:
         super().__init__(f"git {' '.join(git_args)} failed: {stderr}")
         self.git_args = git_args
