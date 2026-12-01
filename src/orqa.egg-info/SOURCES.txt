@@ -23,3 +23,4 @@ src/orqa/store/store.py
 tests/test_git_utils.py
 tests/test_project_cli.py
 tests/test_store.py
+tests/test_version.py
