@@ -19,3 +19,21 @@ class Project(BaseModel):
 
     def to_wire(self) -> dict:
         return self.model_dump(by_alias=True, exclude_none=True)
+
+
+class Worktree(BaseModel):
+    model_config = ConfigDict(alias_generator=_to_camel, populate_by_name=True)
+    id: str
+    project_id: str
+    name: str | None = None
+    branch: str
+    branch_is_placeholder: bool = False
+    base_branch: str | None = None
+    base_sha: str | None = None
+    created_at: str
+    pinned_at: str | None = None
+    hidden_at: str | None = None
+    sort_order: float
+
+    def to_wire(self) -> dict:
+        return self.model_dump(by_alias=True, exclude_none=True)

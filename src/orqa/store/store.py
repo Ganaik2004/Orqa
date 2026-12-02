@@ -3,10 +3,14 @@ import sqlite3
 from pathlib import Path
 
 from orqa.errors import ConflictError, NotFoundError
-from orqa.types import Project
+from orqa.types import Project, Worktree
 
 from .schema import ensure_schema
 
+"""
+the store.py is the single gate way to .orqa.db . Nothing else writes SQL.
+
+"""
 
 def data_home() -> Path:
     """This function is only giving you the path where the database file shoudl be there."""
@@ -83,6 +87,102 @@ class Store:
         self.conn.commit()
         if cur.rowcount == 0:
             raise NotFoundError(f"Project '{project_id}' not found.")
+
+    def add_worktree(self , worktree : Worktree) -> None:
+        if self.get_worktree(worktree.id) is not  None:
+            raise ConflictError(f"Worktree '{worktree.id}' is already exits.", worktree.id)
+
+        self.conn.execute(
+
+            "INSERT INTO worktrees "
+            "(id, projectId, name, branch, baseBranch, baseSha, createdAt, pinnedAt,"
+            " hiddenAt, sortOrder, terminalSeq, agentSeq, branchIsPlaceholder) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)",
+            (
+                worktree.id,
+                worktree.project_id,
+                worktree.name,
+                worktree.branch,
+                worktree.base_branch,
+                worktree.base_sha,
+                worktree.created_at,
+                worktree.pinned_at,
+                worktree.hidden_at,
+                worktree.sort_order,
+                int(worktree.branch_is_placeholder),
+            ),
+        )
+
+        self.conn.commit()
+
+    def get_worktree(self, worktree_id : str) -> Worktree | None:
+        row = self.conn.execute(
+            "SELECT id, projectId, name, branch, baseBranch, baseSha, createdAt,"
+            " pinnedAt, hiddenAt, sortOrder, branchIsPlaceholder "
+            "FROM worktrees WHERE id = ?",
+            (worktree_id,),
+        ).fetchone()
+
+        return self._row_to_worktree(row) if row is not None else row
+
+    def get_worktrees_for_project(self, project_id : str) -> list[Worktree]:
+        rows = self.conn.execute(
+            "SELECT id, projectId, name, branch, baseBranch, baseSha, createdAt,"
+            " pinnedAt, hiddenAt, sortOrder, branchIsPlaceholder "
+            "FROM worktrees WHERE projectId = ? ORDER BY sortOrder ASC",
+            (project_id,),
+        ).fetchall()
+
+        return [self._row_to_worktree(row) for row in rows]
+
+    def delete_worktree(self , worktree_id : str) -> None:
+        cur = self.conn.execute("DELETE FROM worktrees WHERE id = ?", (worktree_id,))
+        self.conn.commit()
+        if cur.rowcount==0:
+            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+
+
+    def rename_worktree(self, worktree_id : str , name : str | None) -> None:
+        cur = self.conn.execute(
+            "UPDATE worktrees SET name = ? WHERE id = ?" , (name , worktree_id)
+        )
+        self.conn.commit() 
+        if cur.rowcount == 0:
+            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+
+    def get_next_worktree_num(self , project_id : str)-> int:
+        row = self.conn.execute(
+            "SELECT nextWorktreeNum FROM projects WHERE id = ?", (project_id,)
+        ).fetchone()
+
+        if row is None:
+            raise NotFoundError(f"Project '{project_id} not found.'")
+
+        return int(row["nextWorktreeNum"])
+
+    def set_next_worktree_num(self,project_id : str , num  : int ) -> None:
+        cur = self.conn.execute(
+            "UPDATE projects SET nextWorktreeNum = ? WHERE id = ?" , (num,project_id )
+        )
+        self.conn.commit()
+        if cur.rowcount == 0:
+            raise NotFoundError(f"Project '{project_id}' not found.")
+
+    @staticmethod
+    def _row_to_worktree(row:sqlite3.Row) -> Worktree:
+        return Worktree(
+            id=row["id"],
+            project_id=row["projectId"],
+            name=row["name"],
+            branch=row["branch"],
+            base_branch=row["baseBranch"],
+            base_sha=row["baseSha"],
+            created_at=row["createdAt"],
+            pinned_at=row["pinnedAt"],
+            hidden_at=row["hiddenAt"],
+            sort_order=row["sortOrder"],
+            branch_is_placeholder=bool(row["branchIsPlaceholder"]),
+        )
 
     @staticmethod
     def _row_to_project(row: sqlite3.Row) -> Project:

@@ -3,7 +3,7 @@ import pytest
 from orqa.errors import ConflictError, NotFoundError
 from orqa.store.schema import add_column_if_missing
 from orqa.store.store import Store
-from orqa.types import Project
+from orqa.types import Project, Worktree
 
 
 def make_project(id="my-app", **overrides):
@@ -104,4 +104,92 @@ def test_add_column_if_missing_idempotent(tmp_path):
     add_column_if_missing(store.conn, "worktrees", "testCol2", "TEXT")
     cols = [row["name"] for row in store.conn.execute("PRAGMA table_info(worktrees)")]
     assert cols.count("testCol2") == 1
+    store.close()
+
+
+def make_worktree(id="ma-1", **overrides):
+    defaults = dict(
+        id=id, project_id="my-app", name=None, branch="feature",
+        branch_is_placeholder=False, base_branch="main", base_sha="abc123",
+        created_at="2026-11-30T00:00:00.000Z", pinned_at=None, hidden_at=None,
+        sort_order=1.0,
+    )
+    defaults.update(overrides)
+    return Worktree(**defaults)
+
+
+def test_add_and_get_worktree(tmp_path):
+    store = Store(tmp_path / "test.db")
+    store.add_project(make_project())
+    store.add_worktree(make_worktree())
+    w = store.get_worktree("ma-1")
+    assert w is not None
+    assert w.project_id == "my-app"
+    assert w.branch == "feature"
+    assert w.branch_is_placeholder is False
+    store.close()
+
+
+def test_add_duplicate_worktree_conflicts(tmp_path):
+    store = Store(tmp_path / "test.db")
+    store.add_project(make_project())
+    store.add_worktree(make_worktree())
+    with pytest.raises(ConflictError):
+        store.add_worktree(make_worktree())
+    store.close()
+
+
+def test_get_worktrees_for_project_sorted(tmp_path):
+    store = Store(tmp_path / "test.db")
+    store.add_project(make_project())
+    store.add_worktree(make_worktree(id="ma-2", sort_order=2.0))
+    store.add_worktree(make_worktree(id="ma-1", sort_order=1.0))
+    ids = [w.id for w in store.get_worktrees_for_project("my-app")]
+    assert ids == ["ma-1", "ma-2"]
+    store.close()
+
+
+def test_rename_worktree(tmp_path):
+    store = Store(tmp_path / "test.db")
+    store.add_project(make_project())
+    store.add_worktree(make_worktree())
+    store.rename_worktree("ma-1", "Auth flow")
+    assert store.get_worktree("ma-1").name == "Auth flow"
+    store.rename_worktree("ma-1", None)
+    assert store.get_worktree("ma-1").name is None
+    store.close()
+
+
+def test_delete_worktree(tmp_path):
+    store = Store(tmp_path / "test.db")
+    store.add_project(make_project())
+    store.add_worktree(make_worktree())
+    store.delete_worktree("ma-1")
+    assert store.get_worktree("ma-1") is None
+    store.close()
+
+
+def test_next_worktree_num_roundtrip(tmp_path):
+    store = Store(tmp_path / "test.db")
+    store.add_project(make_project())
+    assert store.get_next_worktree_num("my-app") == 1
+    store.set_next_worktree_num("my-app", 7)
+    assert store.get_next_worktree_num("my-app") == 7
+    store.close()
+
+
+def test_worktree_wire_shape():
+    w = make_worktree(name=None, base_branch=None, base_sha=None)
+    wire = w.to_wire()
+    assert wire["id"] == "ma-1"
+    assert "name" not in wire
+    assert "baseBranch" not in wire
+    assert wire["branchIsPlaceholder"] is False
+    assert wire["sortOrder"] == 1.0
+
+
+def test_delete_missing_worktree_raises(tmp_path):
+    store = Store(tmp_path / "test.db")
+    with pytest.raises(NotFoundError):
+        store.delete_worktree("nope")
     store.close()
