@@ -4,7 +4,7 @@ import sqlite3
 def add_column_if_missing(conn: sqlite3.Connection , table : str , column: str , ddl : str) -> None:
     cols = [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]
 
-    if column is cols:
+    if column in cols:
         return 
 
     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
