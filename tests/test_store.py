@@ -1,6 +1,7 @@
 import pytest
 
 from orqa.errors import ConflictError, NotFoundError
+from orqa.store.schema import add_column_if_missing
 from orqa.store.store import Store
 from orqa.types import Project
 
@@ -75,3 +76,32 @@ def test_wire_omits_none_default_branch():
     assert "defaultBranch" not in wire
     assert wire["name"] == p.id
     assert wire["createdAt"] == "1732000000000"
+
+def test_worktree_and_ordered_list_tables_exist(tmp_path):
+    store = Store(tmp_path / "test.db")
+    tables = {row["name"] for row in store.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert "worktrees" in tables
+    assert "user_ordered_lists" in tables
+    store.close()
+
+
+def test_worktree_fk_cascade(tmp_path):
+    store = Store(tmp_path / "test.db")
+    store.add_project(make_project())
+    store.conn.execute(
+        "INSERT INTO worktrees (id, projectId, branch, createdAt, sortOrder) "
+        "VALUES ('ma-1', 'my-app', 'feature', '2026-11-30T00:00:00.000Z', 1.0)"
+    )
+    store.conn.commit()
+    store.delete_project("my-app")
+    row = store.conn.execute("SELECT id FROM worktrees WHERE id = 'ma-1'").fetchone()
+    assert row is None
+    store.close()
+
+
+def test_add_column_if_missing_idempotent(tmp_path):
+    store = Store(tmp_path / "test.db")
+    add_column_if_missing(store.conn, "worktrees", "testCol2", "TEXT")
+    cols = [row["name"] for row in store.conn.execute("PRAGMA table_info(worktrees)")]
+    assert cols.count("testCol2") == 1
+    store.close()
