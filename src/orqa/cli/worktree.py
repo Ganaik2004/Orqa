@@ -4,9 +4,8 @@ import typer
 
 from orqa.cli.confirm import confirm_by_typing_name
 from orqa.cli.output import die, print_json, print_table, success
-from orqa.errors import NotFoundError
+from orqa.errors import CliError
 from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
-from orqa.git_utils.repo import GitError
 from orqa.git_utils.worktree_service import create_worktree_record, normalize_worktree_name, remove_worktree_record
 from orqa.store.store import Store
 from orqa.types import Worktree
@@ -66,8 +65,8 @@ def create(
             die(f"Base branch '{base_branch}' not found locally.", 1)
         try: 
             worktree = create_worktree_record(store, project, branch, base_branch, prompt, name)
-        except GitError as e:
-            die(str(e) , 1)
+        except CliError as e:
+            die( e.message, int(e.exit_code))
     finally:
         store.close()
 
@@ -145,10 +144,8 @@ def rm(
 
         try:
             remove_worktree_record(store, worktree, purge)
-        except GitError as e:
-            die(str(e), 1)
-        except NotFoundError as e:
-            die(str(e), 2)
+        except CliError as e:
+            die(e.message, int(e.exit_code))
     finally:
         store.close()
 

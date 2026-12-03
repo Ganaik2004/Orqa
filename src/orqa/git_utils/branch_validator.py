@@ -50,8 +50,8 @@ def validate_branch(name:str) -> ValidationResult:
 
     if not _valid_chars(name):
         return ValidationResult(
-            False , "Branch name must start with an alphanumeric character"
-            "and contain only [a-zA-Z0-9._/-]"
+            False, "Branch name must start with an alphanumeric character "
+            "and contain only [a-zA-Z0-9._/-]",
         )
     return ValidationResult(True)
 

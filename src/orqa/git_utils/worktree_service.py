@@ -1,10 +1,10 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from orqa.errors import NotFoundError
+from orqa.errors import CliError, NotFoundError
 from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
 from orqa.git_utils.naming import slugify_prompt
-from orqa.git_utils.repo import rev_parse, worktree_add, worktree_remove
+from orqa.git_utils.repo import GitError, rev_parse, worktree_add, worktree_remove
 from orqa.store.store import Store, data_home
 from orqa.timeutil import now_iso, now_ms
 from orqa.types import Project, Worktree
@@ -81,9 +81,12 @@ def create_worktree_record(store : Store,
         branch_is_placeholder = False
     else:
         resolved_branch , branch_is_placeholder = resolve_branch_for_create(project.path , prompt , wt_id)
+    try : 
 
-    base_sha = rev_parse(project.path,base_branch)
-    worktree_add(project.path , wt_path , resolved_branch , base_branch )
+        base_sha = rev_parse(project.path,base_branch)
+        worktree_add(project.path , wt_path , resolved_branch , base_branch )
+    except GitError as e :
+        raise CliError(str(e)) from e
 
     record  = Worktree(
         id=wt_id,
@@ -106,10 +109,13 @@ def remove_worktree_record(store : Store , worktree : Worktree , purge : bool) -
         project = store.get_project(worktree.project_id)
         if project is None:
             raise NotFoundError(f"Project '{worktree.project_id}' not found.")
-        worktree_remove(
-            project.path,
-            str(worktree_path(worktree.project_id, worktree.id)),
-        )
+        try : 
+            worktree_remove(
+                project.path,
+                str(worktree_path(worktree.project_id, worktree.id)),
+            )
+        except GitError as e:
+            raise CliError(str(e)) from e
     store.delete_worktree(worktree.id)
 
 def normalize_worktree_name(raw: str) -> str | None:

@@ -90,7 +90,7 @@ class Store:
 
     def add_worktree(self , worktree : Worktree) -> None:
         if self.get_worktree(worktree.id) is not  None:
-            raise ConflictError(f"Worktree '{worktree.id}' is already exits.", worktree.id)
+            raise ConflictError(f"Worktree '{worktree.id}' already exists.", worktree.id)
 
         self.conn.execute(
 
@@ -123,7 +123,7 @@ class Store:
             (worktree_id,),
         ).fetchone()
 
-        return self._row_to_worktree(row) if row is not None else row
+        return self._row_to_worktree(row) if row is not None else None
 
     def get_worktrees_for_project(self, project_id : str) -> list[Worktree]:
         rows = self.conn.execute(
@@ -156,7 +156,7 @@ class Store:
         ).fetchone()
 
         if row is None:
-            raise NotFoundError(f"Project '{project_id} not found.'")
+            raise NotFoundError(f"Project '{project_id}' not found.")
 
         return int(row["nextWorktreeNum"])
 
