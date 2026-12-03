@@ -1,12 +1,15 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from orqa.errors import NotFoundError
 from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
 from orqa.git_utils.naming import slugify_prompt
-from orqa.git_utils.repo import rev_parse, worktree_add
+from orqa.git_utils.repo import rev_parse, worktree_add, worktree_remove
 from orqa.store.store import Store, data_home
 from orqa.timeutil import now_iso, now_ms
 from orqa.types import Project, Worktree
+
+MAX_WORKTREE_NAME_LEN = 60
 
 
 def _num_of(worktree_id: str) -> int | None:
@@ -51,7 +54,7 @@ def resolve_branch_for_create(repo_path : str , prompt : str | None , wt_id : st
             return (candidate, True)
     return (f"{placeholder}-{now_ms()}", True)
 
-def _worktree_path(project_id : str , worktree_id : str) -> Path:
+def worktree_path(project_id : str , worktree_id : str) -> Path:
     return data_home()/"projects"/project_id/"worktrees"/worktree_id
 
 def create_worktree_record(store : Store,
@@ -66,12 +69,12 @@ def create_worktree_record(store : Store,
     wt_num = reserve_next_worktree_num(prefix=project.prefix, 
                                        next_num = store.get_next_worktree_num(project_id) , 
                                        worktree_ids=[w.id for w in existing] , 
-                                       dir_exists=lambda wt_id: _worktree_path(project.id,wt_id).exists())
+                                       dir_exists=lambda wt_id: worktree_path(project.id,wt_id).exists())
 
     store.set_next_worktree_num(project_id, wt_num+1)
 
     wt_id = f"{project.prefix}-{wt_num}"
-    wt_path = _worktree_path(project_id,wt_id)
+    wt_path = worktree_path(project_id,wt_id)
 
     if branch is not None:
         resolved_branch = branch
@@ -98,9 +101,20 @@ def create_worktree_record(store : Store,
     store.add_worktree(record)
     return record
 
+def remove_worktree_record(store : Store , worktree : Worktree , purge : bool) -> None :
+    if purge:
+        project = store.get_project(worktree.project_id)
+        if project is None:
+            raise NotFoundError(f"Project '{worktree.project_id}' not found.")
+        worktree_remove(
+            project.path,
+            str(worktree_path(worktree.project_id, worktree.id)),
+        )
+    store.delete_worktree(worktree.id)
 
-
-
+def normalize_worktree_name(raw: str) -> str | None:
+    """Trim, cut to the max length, and return None when nothing is left (meaning 'clear')."""
+    return raw.strip()[:MAX_WORKTREE_NAME_LEN].strip() or None
 
 
 

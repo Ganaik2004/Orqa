@@ -5,8 +5,11 @@ import pytest
 import orqa.git_utils.worktree_service as svc
 from orqa.git_utils.worktree_service import (
     create_worktree_record,
+    normalize_worktree_name,
+    remove_worktree_record,
     reserve_next_worktree_num,
     resolve_branch_for_create,
+    worktree_path,
 )
 from orqa.store.store import Store
 from orqa.types import Project
@@ -135,3 +138,48 @@ def test_failed_create_wastes_id_never_reuses_it(tmp_path, monkeypatch):
     wt = create_worktree_record(store, project, None, "main", "First task", None)
     assert wt.id == "ma-2"                                   # gap, not reuse
     store.close()
+
+def _store_with_worktree(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init_repo_with_commit(repo)
+    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
+    store = Store()
+    store.add_project(_make_project(path=str(repo)))
+    project = store.get_project("my-app")
+    wt = create_worktree_record(store, project, None, "main", "First task", None)
+    return store, wt
+
+
+def test_remove_without_purge_keeps_files(tmp_path, monkeypatch):
+    store, wt = _store_with_worktree(tmp_path, monkeypatch)
+    remove_worktree_record(store, wt, purge=False)
+    assert store.get_worktree(wt.id) is None
+    assert worktree_path("my-app", wt.id).exists()
+    store.close()
+
+
+def test_remove_with_purge_deletes_files(tmp_path, monkeypatch):
+    store, wt = _store_with_worktree(tmp_path, monkeypatch)
+    remove_worktree_record(store, wt, purge=True)
+    assert store.get_worktree(wt.id) is None
+    assert not worktree_path("my-app", wt.id).exists()
+    store.close()
+
+
+def test_failed_purge_keeps_the_row(tmp_path, monkeypatch):
+    store, wt = _store_with_worktree(tmp_path, monkeypatch)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("git failed")
+
+    monkeypatch.setattr(svc, "worktree_remove", boom)
+    with pytest.raises(RuntimeError):
+        remove_worktree_record(store, wt, purge=True)
+    assert store.get_worktree(wt.id) is not None   # git failed first, so the row is untouched
+    store.close()
+
+def test_normalize_worktree_name():
+    assert normalize_worktree_name("  Auth flow  ") == "Auth flow"
+    assert normalize_worktree_name("   ") is None
+    assert normalize_worktree_name("x" * 80) == "x" * 60

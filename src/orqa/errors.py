@@ -1,5 +1,7 @@
 from enum import IntEnum
 
+""" The Command send the code which represent the execution of the commad . 
+Exit code is not specified then after every command run it will give the random exit code . """
 
 class ExitCode(IntEnum):
     SUCCESS = 0

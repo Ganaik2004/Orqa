@@ -1,5 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
+""" The Database  , Json accept the CamelCase format while python object need snake_case """
+
 
 def _to_camel(name: str) -> str:
     first, *rest = name.split("_")
