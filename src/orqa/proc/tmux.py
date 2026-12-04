@@ -1,7 +1,15 @@
+import os
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
+
+
+@dataclass
+class CapturePaneOptions:
+    escape : bool = False
+    lines : int | None = None
 
 
 class TmuxError(Exception):
@@ -93,6 +101,43 @@ class Tmux:
         if opts.command:
             args += opts.command
         self._run(args)
+
+    def send_keys(self,target : str , keys : str , enter : bool) -> None:
+        args = ["send-keys" , "-t" , target , keys]
+        if enter :
+            args.append("Enter")
+        self._run(args)
+
+    def capture_pane(self , target : str , opts : CapturePaneOptions) -> str:
+        args = ["capture-pane" , "-p" , "-t" , target]
+        if opts.escape:
+            args.append("-e")
+        if opts.lines is not None:
+            args += ["-S" , f"-{opts.lines}"]
+        return self._run(args)
+    
+    def paste_buffer(self, target: str, buffer_id: str, data: str) -> None:
+        tmp = tempfile.NamedTemporaryFile(
+            "w", prefix=f"orqa-buf-{buffer_id}-", delete=False, encoding="utf-8"
+        )
+        tmp_path = tmp.name
+        try:
+            with tmp:
+                tmp.write(data)
+            self._run(["load-buffer", "-b", buffer_id, tmp_path])
+            try:
+                self._run(["paste-buffer", "-b", buffer_id, "-d", "-p", "-t", target])
+            except TmuxError:
+                try:
+                    self._run(["delete-buffer", "-b", buffer_id])
+                except TmuxError:
+                    pass
+                raise
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
 
     def list_sessions(self) -> list[str]:
         names = self.list_session_names()
