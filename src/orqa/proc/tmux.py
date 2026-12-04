@@ -1,0 +1,118 @@
+import subprocess
+from dataclasses import dataclass, field
+from enum import Enum, auto
+from pathlib import Path
+
+
+class TmuxError(Exception):
+    def __init__(self, args : str , stderr : str) -> None:
+        super().__init__(f"tmux {args}: {stderr}")
+        self.args_text = args
+        self.stderr = stderr
+
+class ListErrorClass(Enum):
+    NO_SERVER = auto()
+    UNINTERPRETABLE = auto()
+
+
+def parse_list_sessions_output(stdout : str) -> set[str]:
+    return {line.strip() for line in stdout.splitlines() if line.strip()}
+
+def classify_list_sessions_error(stderr: str) -> ListErrorClass:
+    text = stderr.lower()
+    if (
+        "no server running" in text
+        or "error connecting to" in text
+        or "no such file or directory" in text
+    ):
+        return ListErrorClass.NO_SERVER
+    return ListErrorClass.UNINTERPRETABLE
+
+@dataclass
+class NewSessionOptions:
+    name : str
+    cwd : Path | None = None
+    env : dict[str , str] = field(default_factory=dict)
+    command : list[str] | None = None
+
+
+
+
+class Tmux:
+    def __init__(self , socket : str | None = None) -> None:
+        self.socket = socket
+
+    @classmethod
+    def new(cls) -> "Tmux":
+        return cls()
+
+    @classmethod
+    def with_socket(cls , socket : str) -> "Tmux":
+        return cls(socket)
+
+    def _run(self,args : list[str]) -> str:
+        argv = ["tmux"]
+        if self.socket is not None:
+            argv += ["-L" , self.socket]
+        argv += args
+
+        try: 
+            result = subprocess.run(argv , capture_output = True , text = True)
+        except OSError as e:
+            raise TmuxError(" ".join(args), f"io: {e}") from e
+
+        if result.returncode != 0:
+            raise TmuxError(" ".join(args) , result.stderr.strip())
+        return result.stdout.strip()
+
+    def has_session(self,name: str) -> bool:
+        try:
+            self._run(["has-session" , "-t" , name])
+            return True
+        except TmuxError:
+            return False
+        
+    def kill_session(self, name: str) -> None:
+        try:
+            self._run(["kill-session" , "-t" , name])
+        except TmuxError:
+            pass
+
+    def kill_server(self) -> None:
+        try:
+            self._run(["kill-server"])
+        except TmuxError:
+            pass
+
+    def new_session(self,opts: NewSessionOptions)-> None:
+        args = ["new-session" , "-d" , "-s" , opts.name]
+        if opts.cwd is not None:
+            args += ["-c" , str(opts.cwd)]
+        for key, value in opts.env.items():
+            args += ["-e", f"{key}={value}"]
+        if opts.command:
+            args += opts.command
+        self._run(args)
+
+    def list_sessions(self) -> list[str]:
+        names = self.list_session_names()
+        if names is None:
+            return []
+        return sorted(names)
+
+    def list_session_names(self) -> set[str] | None:
+        try:
+            stdout = self._run(["list-sessions", "-F", "#{session_name}"])
+        except TmuxError as e:
+            if classify_list_sessions_error(e.stderr) is ListErrorClass.NO_SERVER:
+                return set()
+            return None
+        return parse_list_sessions_output(stdout)
+
+   
+
+    
+            
+
+
+

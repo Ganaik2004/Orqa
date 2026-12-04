@@ -2,6 +2,7 @@ pyproject.toml
 src/orqa/__init__.py
 src/orqa/__main__.py
 src/orqa/errors.py
+src/orqa/session_id.py
 src/orqa/timeutil.py
 src/orqa/types.py
 src/orqa.egg-info/PKG-INFO
@@ -22,6 +23,8 @@ src/orqa/git_utils/prefix.py
 src/orqa/git_utils/repo.py
 src/orqa/git_utils/slugify.py
 src/orqa/git_utils/worktree_service.py
+src/orqa/proc/__init__.py
+src/orqa/proc/tmux.py
 src/orqa/store/__init__.py
 src/orqa/store/schema.py
 src/orqa/store/store.py
@@ -29,7 +32,10 @@ tests/test_branch_validator.py
 tests/test_git_utils.py
 tests/test_naming.py
 tests/test_project_cli.py
+tests/test_session_id.py
 tests/test_store.py
 tests/test_timeutil.py
+tests/test_tmux.py
 tests/test_version.py
+tests/test_worktree_cli.py
 tests/test_worktree_service.py
