@@ -55,6 +55,35 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
             updatedAt TEXT NOT NULL,
             PRIMARY KEY (userId, scopeKey)
         );
+
+        CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY,
+        worktreeId TEXT REFERENCES worktrees(id) ON DELETE CASCADE,
+        projectId TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        isMain INTEGER NOT NULL DEFAULT 0 CHECK (isMain = 0 OR worktreeId IS NOT NULL),
+        sortOrder REAL NOT NULL,
+        type TEXT NOT NULL CHECK (type IN ('agent','terminal')),
+        modeId TEXT,
+        name TEXT,
+        nameSource TEXT CHECK (nameSource IN ('auto','user') OR nameSource IS NULL),
+        tmuxName TEXT NOT NULL,
+        useTmux INTEGER NOT NULL,
+        channel TEXT,
+        state TEXT NOT NULL,
+        reason TEXT,
+        lastTransitionAt TEXT NOT NULL,
+        transcriptKind TEXT,
+        transcriptPath TEXT,
+        agentChatId TEXT,
+        modelOverride TEXT,
+        pinnedAt TEXT,
+        initialPrompt TEXT,
+        archivedAt TEXT,
+        handoffSummary TEXT
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_sessions_worktreeId ON sessions(worktreeId);
+        CREATE INDEX IF NOT EXISTS idx_sessions_projectId ON sessions(projectId);
         """
     )
     conn.commit()
