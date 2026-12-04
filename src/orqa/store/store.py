@@ -3,7 +3,7 @@ import sqlite3
 from pathlib import Path
 
 from orqa.errors import ConflictError, NotFoundError
-from orqa.types import Project, Worktree
+from orqa.types import Channel, LifecycleState, Project, Session, SessionNameSource, SessionType, Worktree
 
 from .schema import ensure_schema
 
@@ -11,6 +11,34 @@ from .schema import ensure_schema
 the store.py is the single gate way to .orqa.db . Nothing else writes SQL.
 
 """
+
+def _parse_session_type(value: str) -> SessionType:
+    return SessionType.TERMINAL if value == "terminal" else SessionType.AGENT
+
+
+def _parse_lifecycle_state(value: str) -> LifecycleState:
+    try:
+        return LifecycleState(value)
+    except ValueError:
+        return LifecycleState.IDLE
+
+
+def _parse_name_source(value: str | None) -> SessionNameSource | None:
+    if value is None:
+        return None
+    try:
+        return SessionNameSource(value)
+    except ValueError:
+        return None
+
+
+def _parse_channel(value: str | None) -> Channel | None:
+    if value is None:
+        return None
+    try:
+        return Channel(value)
+    except ValueError:
+        return None
 
 def data_home() -> Path:
     """This function is only giving you the path where the database file shoudl be there."""
@@ -168,6 +196,91 @@ class Store:
         if cur.rowcount == 0:
             raise NotFoundError(f"Project '{project_id}' not found.")
 
+    def add_session(self, session: Session) -> None:
+        if self.get_session(session.id) is not None:
+            raise ConflictError(f"Session '{session.id}' already exists.", session.id)
+        self.conn.execute(
+            "INSERT INTO sessions "
+            "(id, worktreeId, projectId, isMain, sortOrder, type, modeId, name, nameSource,"
+            " tmuxName, useTmux, channel, state, reason, lastTransitionAt,"
+            " transcriptKind, transcriptPath, agentChatId, modelOverride, pinnedAt,"
+            " initialPrompt, archivedAt, handoffSummary) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                session.id,
+                session.worktree_id,
+                session.project_id,
+                int(session.is_main),
+                session.sort_order,
+                session.type.value,
+                session.mode_id,
+                session.name,
+                session.name_source.value if session.name_source else None,
+                session.tmux_name,
+                int(session.use_tmux),
+                session.channel.value if session.channel else None,
+                session.state.value,
+                session.reason,
+                session.last_transition_at,
+                session.transcript_kind,
+                session.transcript_path,
+                session.agent_chat_id,
+                session.model_override,
+                session.pinned_at,
+                session.initial_prompt,
+                session.archived_at,
+                session.handoff_summary,
+            ),
+        )
+        self.conn.commit()
+
+    def get_session(self, session_id: str) -> Session | None:
+        row = self.conn.execute(
+            "SELECT * FROM sessions WHERE id = ?", (session_id,)
+        ).fetchone()
+        return self._row_to_session(row) if row is not None else None
+
+    def get_sessions_for_worktree(self, worktree_id: str) -> list[Session]:
+        rows = self.conn.execute(
+            "SELECT * FROM sessions WHERE worktreeId = ? ORDER BY sortOrder ASC",
+            (worktree_id,),
+        ).fetchall()
+        return [self._row_to_session(row) for row in rows]
+
+    def get_sessions_for_project(self, project_id: str) -> list[Session]:
+        rows = self.conn.execute(
+            "SELECT * FROM sessions WHERE projectId = ? ORDER BY sortOrder ASC",
+            (project_id,),
+        ).fetchall()
+        return [self._row_to_session(row) for row in rows]
+
+    def update_session_state(
+        self, session_id: str, state: LifecycleState, reason: str | None, last_transition_at: str
+    ) -> bool:
+        cur = self.conn.execute(
+            "UPDATE sessions SET state = ?, reason = ?, lastTransitionAt = ? WHERE id = ?",
+            (state.value, reason, last_transition_at, session_id),
+        )
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def rename_session(
+        self, session_id: str, name: str | None, name_source: SessionNameSource | None = None
+    ) -> None:
+        cur = self.conn.execute(
+            "UPDATE sessions SET name = ?, nameSource = ? WHERE id = ?",
+            (name, name_source.value if name_source else None, session_id),
+        )
+        self.conn.commit()
+        if cur.rowcount == 0:
+            raise NotFoundError(f"Session '{session_id}' not found.")
+
+    def delete_session(self, session_id: str) -> None:
+        cur = self.conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+        self.conn.commit()
+        if cur.rowcount == 0:
+            raise NotFoundError(f"Session '{session_id}' not found.")
+    
     @staticmethod
     def _row_to_worktree(row:sqlite3.Row) -> Worktree:
         return Worktree(
@@ -195,4 +308,32 @@ class Store:
             default_branch=row["defaultBranch"],
             created_at=row["createdAt"],
             hidden=bool(row["hidden"]),
+        )
+
+    @staticmethod
+    def _row_to_session(row: sqlite3.Row) -> Session:
+        return Session(
+            id=row["id"],
+            worktree_id=row["worktreeId"],
+            project_id=row["projectId"],
+            is_main=bool(row["isMain"]),
+            sort_order=row["sortOrder"],
+            type=_parse_session_type(row["type"]),
+            mode_id=row["modeId"],
+            name=row["name"],
+            name_source=_parse_name_source(row["nameSource"]),
+            tmux_name=row["tmuxName"],
+            use_tmux=bool(row["useTmux"]),
+            channel=_parse_channel(row["channel"]),
+            state=_parse_lifecycle_state(row["state"]),
+            reason=row["reason"],
+            last_transition_at=row["lastTransitionAt"],
+            transcript_kind=row["transcriptKind"],
+            transcript_path=row["transcriptPath"],
+            agent_chat_id=row["agentChatId"],
+            model_override=row["modelOverride"],
+            pinned_at=row["pinnedAt"],
+            initial_prompt=row["initialPrompt"],
+            archived_at=row["archivedAt"],
+            handoff_summary=row["handoffSummary"],
         )
