@@ -190,6 +190,60 @@ def _wait_ready(tmux: Tmux, tmux_name: str, sentinel: str | None, timeout_ms: in
 
 
 
+MAX_OUTPUT_LINES = 10_000
+
+
+def send_message(tmux: Tmux, session: Session, data: str, *, send_enter: bool = True) -> None:
+    """Deliver one message to a running session (ports POST /sessions/:id/send).
+
+    Paste-then-submit: the paste lands as bracketed-paste bytes, so the Enter
+    is a SEPARATE send-keys — never a "\n" baked into the data.
+    """
+    if not tmux.has_session(session.tmux_name):
+        raise ValueError(f"Session '{session.id}' is not running.")
+    tmux.paste_buffer(session.tmux_name, f"orqa-send-{session.id}", data)
+    if send_enter:
+        tmux.send_keys(session.tmux_name, "", True)
+
+
+def send_and_wait(
+    tmux: Tmux,
+    session: Session,
+    plugin: AgentPlugin,
+    data: str,
+    *,
+    timeout_ms: int = 60_000,
+) -> bool:
+    """`agent send --wait`: deliver the message, then poll until the agent is ready again.
+
+    Returns True when the ready sentinel (re)appeared before the timeout.
+    Agents without a sentinel can't signal readiness, so we sleep only the
+    plugin's fallback and honestly return False.
+    """
+    send_message(tmux, session, data)
+    ready = plugin.get_ready_signal()
+    if ready.sentinel is None:
+        time.sleep(min(ready.fallback_ms, timeout_ms) / 1000)
+        return False
+    return _wait_ready(tmux, session.tmux_name, ready.sentinel, timeout_ms)
+
+
+def get_output(tmux: Tmux, session: Session, lines: int = 100) -> str:
+    """Read the pane's recent output (ports GET /sessions/:id/output).
+
+    Default 100 lines, clamped to 1..10_000. A dead pane reads as "".
+    """
+    n = max(1, min(lines, MAX_OUTPUT_LINES))
+    try:
+        return tmux.capture_pane(session.tmux_name, CapturePaneOptions(lines=n))
+    except TmuxError:
+        return ""
+
+
+def terminate_session(store: Store, tmux: Tmux, session: Session) -> None:
+    """Kill the tmux pane and mark the row done (ports session terminate)."""
+    tmux.kill_session(session.tmux_name)
+    store.update_session_state(session.id, LifecycleState.DONE, None, now_iso())
 
 
 
@@ -200,5 +254,3 @@ def _wait_ready(tmux: Tmux, tmux_name: str, sentinel: str | None, timeout_ms: in
 
 
 
-
-    

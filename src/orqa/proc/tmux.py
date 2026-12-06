@@ -154,6 +154,14 @@ class Tmux:
             return None
         return parse_list_sessions_output(stdout)
 
+    def attach_session(self , name : str) -> None:
+            """Attach the user's terminal to a running session (no capture — the user takes over)."""
+            argv = ["tmux"]
+            if self.socket is not None:
+                argv += ["-L" , self.socket]
+            argv += ["attach-session" , "-t" , name]
+            subprocess.run(argv)
+
    
 
     

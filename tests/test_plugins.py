@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+
 from orqa.agents.command_code import create_command_code_plugin
 from orqa.agents.plugin import ComposePromptInput, LaunchConfig, PromptDelivery
 from orqa.agents.registry import (
@@ -9,7 +10,6 @@ from orqa.agents.registry import (
     resolve_binary,
     resolve_plugin,
 )
-
 from orqa.types import Channel
 
 
