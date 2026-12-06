@@ -280,6 +280,40 @@ class Store:
         self.conn.commit()
         if cur.rowcount == 0:
             raise NotFoundError(f"Session '{session_id}' not found.")
+
+    def get_next_agent_seq(self , worktree_id : str) -> int:
+        row = self.conn.execute(
+            "SELECT agentSeq FROM worktrees WHERE id = ?" , (worktree_id,)
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+        return int(row["agentSeq"])
+
+    def set_next_agent_seq(self , worktree_id: str , seq : int) -> None:
+        cur = self.conn.execute(
+            "UPDATE worktrees SET agentSeq = ? WHERE id = ?" , (seq,worktree_id)
+        )
+        self.conn.commit()
+        if cur.rowcount == 0:
+            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+
+    def get_next_terminal_seq(self , worktree_id : str) -> int:
+        row = self.conn.execute(
+            "SELECT terminalSeq FROM worktrees WHERE id = ?" , (worktree_id,)
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+        return int(row["terminalSeq"])
+
+    def set_next_terminal_seq(self , worktree_id : str , seq : int) -> None:
+        cur = self.conn.execute(
+            "UPDATE worktrees SET terminalSeq = ? WHERE id = ?" , (seq , worktree_id)
+        )
+        self.conn.commit()
+        if cur.rowcount == 0:
+            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+
+
     
     @staticmethod
     def _row_to_worktree(row:sqlite3.Row) -> Worktree:
