@@ -1,0 +1,29 @@
+{
+  "issues": [],
+  "warnings": [
+    "Node 'pipeline:Jenkinsfile' has no edges (orphan)",
+    "Node 'document:LEARNING.md' has no edges (orphan)",
+    "Node 'document:Plan.md' has no edges (orphan)",
+    "Node 'document:constraints.txt' has no edges (orphan)",
+    "Node 'config:pyproject.toml' has no edges (orphan)",
+    "Node 'document:src/orqa.egg-info/SOURCES.txt' has no edges (orphan)",
+    "Node 'document:src/orqa.egg-info/dependency_links.txt' has no edges (orphan)",
+    "Node 'document:src/orqa.egg-info/entry_points.txt' has no edges (orphan)",
+    "Node 'document:src/orqa.egg-info/requires.txt' has no edges (orphan)",
+    "Node 'document:src/orqa.egg-info/top_level.txt' has no edges (orphan)",
+    "Node 'file:.gitattributes' has no edges (orphan)",
+    "Node 'file:src/agents/__init__.py' has no edges (orphan)",
+    "Node 'file:src/orqa.egg-info/PKG-INFO' has no edges (orphan)",
+    "Node 'file:src/orqa/__init__.py' has no edges (orphan)",
+    "Node 'file:src/orqa/cli/__init__.py' has no edges (orphan)",
+    "Node 'file:src/orqa/git_utils/__init__.py' has no edges (orphan)",
+    "Node 'file:src/orqa/proc/__init__.py' has no edges (orphan)",
+    "Node 'file:src/orqa/store/__init__.py' has no edges (orphan)"
+  ],
+  "stats": {
+    "totalNodes": 362,
+    "totalEdges": 309,
+    "totalLayers": 13,
+    "tourSteps": 10
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "nodes": [
+    {
+      "id": "pipeline:Jenkinsfile",
+      "type": "pipeline",
+      "name": "Jenkinsfile",
+      "filePath": "Jenkinsfile",
+      "summary": "Jenkinsfile (infra, 121 lines).",
+      "tags": [
+        "jenkinsfile",
+        "infra"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:LEARNING.md",
+      "type": "document",
+      "name": "LEARNING.md",
+      "filePath": "LEARNING.md",
+      "summary": "LEARNING.md (docs, 49 lines).",
+      "tags": [
+        "markdown",
+        "docs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:Plan.md",
+      "type": "document",
+      "name": "Plan.md",
+      "filePath": "Plan.md",
+      "summary": "Plan.md (docs, 466 lines).",
+      "tags": [
+        "markdown",
+        "docs"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:constraints.txt",
+      "type": "document",
+      "name": "constraints.txt",
+      "filePath": "constraints.txt",
+      "summary": "constraints.txt (docs).",
+      "tags": [
+        "txt",
+        "docs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:pyproject.toml",
+      "type": "config",
+      "name": "pyproject.toml",
+      "filePath": "pyproject.toml",
+      "summary": "pyproject.toml (config, 39 lines).",
+      "tags": [
+        "toml",
+        "config"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": []
+}

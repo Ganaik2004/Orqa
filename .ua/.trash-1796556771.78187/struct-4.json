@@ -1,0 +1,6598 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 18,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 18,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 18,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/orqa/store/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/orqa/store/schema.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 89,
+      "nonEmptyLines": 76,
+      "functions": [
+        {
+          "name": "add_column_if_missing",
+          "startLine": 4,
+          "endLine": 10,
+          "params": [
+            "conn",
+            "table",
+            "column",
+            "ddl"
+          ]
+        },
+        {
+          "name": "ensure_schema",
+          "startLine": 15,
+          "endLine": 89,
+          "params": [
+            "conn"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "add_column_if_missing",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "ensure_schema",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "add_column_if_missing",
+          "callee": "conn.execute",
+          "lineNumber": 5
+        },
+        {
+          "caller": "add_column_if_missing",
+          "callee": "conn.execute",
+          "lineNumber": 10
+        },
+        {
+          "caller": "ensure_schema",
+          "callee": "conn.execute",
+          "lineNumber": 17
+        },
+        {
+          "caller": "ensure_schema",
+          "callee": "conn.execute",
+          "lineNumber": 18
+        },
+        {
+          "caller": "ensure_schema",
+          "callee": "conn.executescript",
+          "lineNumber": 19
+        },
+        {
+          "caller": "ensure_schema",
+          "callee": "conn.commit",
+          "lineNumber": 89
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/orqa/store/store.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 339,
+      "nonEmptyLines": 289,
+      "functions": [
+        {
+          "name": "_parse_session_type",
+          "startLine": 15,
+          "endLine": 16,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "_parse_lifecycle_state",
+          "startLine": 19,
+          "endLine": 23,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "_parse_name_source",
+          "startLine": 26,
+          "endLine": 32,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "_parse_channel",
+          "startLine": 35,
+          "endLine": 41,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "data_home",
+          "startLine": 43,
+          "endLine": 48,
+          "params": []
+        },
+        {
+          "name": "ensure_data_dir",
+          "startLine": 51,
+          "endLine": 62,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "Store",
+          "startLine": 65,
+          "endLine": 339,
+          "methods": [
+            "__init__",
+            "close",
+            "add_project",
+            "get_project",
+            "get_all_projects",
+            "delete_project",
+            "add_worktree",
+            "get_worktree",
+            "get_worktrees_for_project",
+            "delete_worktree",
+            "rename_worktree",
+            "get_next_worktree_num",
+            "set_next_worktree_num",
+            "add_session",
+            "get_session",
+            "get_sessions_for_worktree",
+            "get_sessions_for_project",
+            "update_session_state",
+            "rename_session",
+            "delete_session",
+            "_row_to_worktree",
+            "_row_to_project",
+            "_row_to_session"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_parse_session_type",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "_parse_lifecycle_state",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "_parse_name_source",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "_parse_channel",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "data_home",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "ensure_data_dir",
+          "line": 51,
+          "isDefault": false
+        },
+        {
+          "name": "Store",
+          "line": 65,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_parse_lifecycle_state",
+          "callee": "LifecycleState",
+          "lineNumber": 21
+        },
+        {
+          "caller": "_parse_name_source",
+          "callee": "SessionNameSource",
+          "lineNumber": 30
+        },
+        {
+          "caller": "_parse_channel",
+          "callee": "Channel",
+          "lineNumber": 39
+        },
+        {
+          "caller": "data_home",
+          "callee": "os.environ.get",
+          "lineNumber": 45
+        },
+        {
+          "caller": "data_home",
+          "callee": "Path",
+          "lineNumber": 47
+        },
+        {
+          "caller": "data_home",
+          "callee": "Path.home",
+          "lineNumber": 48
+        },
+        {
+          "caller": "ensure_data_dir",
+          "callee": "data_home",
+          "lineNumber": 56
+        },
+        {
+          "caller": "ensure_data_dir",
+          "callee": "home.mkdir",
+          "lineNumber": 57
+        },
+        {
+          "caller": "ensure_data_dir",
+          "callee": "config.exists",
+          "lineNumber": 59
+        },
+        {
+          "caller": "ensure_data_dir",
+          "callee": "config.write_text",
+          "lineNumber": 60
+        },
+        {
+          "caller": "ensure_data_dir",
+          "callee": "os.chmod",
+          "lineNumber": 61
+        },
+        {
+          "caller": "__init__",
+          "callee": "ensure_data_dir",
+          "lineNumber": 68
+        },
+        {
+          "caller": "__init__",
+          "callee": "db_path.parent.mkdir",
+          "lineNumber": 69
+        },
+        {
+          "caller": "__init__",
+          "callee": "sqlite3.connect",
+          "lineNumber": 70
+        },
+        {
+          "caller": "__init__",
+          "callee": "str",
+          "lineNumber": 70
+        },
+        {
+          "caller": "__init__",
+          "callee": "ensure_schema",
+          "lineNumber": 72
+        },
+        {
+          "caller": "close",
+          "callee": "self.conn.close",
+          "lineNumber": 75
+        },
+        {
+          "caller": "add_project",
+          "callee": "self.get_project",
+          "lineNumber": 78
+        },
+        {
+          "caller": "add_project",
+          "callee": "ConflictError",
+          "lineNumber": 79
+        },
+        {
+          "caller": "add_project",
+          "callee": "self.conn.execute",
+          "lineNumber": 80
+        },
+        {
+          "caller": "add_project",
+          "callee": "int",
+          "lineNumber": 89
+        },
+        {
+          "caller": "add_project",
+          "callee": "int",
+          "lineNumber": 92
+        },
+        {
+          "caller": "add_project",
+          "callee": "self.conn.commit",
+          "lineNumber": 95
+        },
+        {
+          "caller": "get_project",
+          "callee": "self.conn.execute(\r\n            \"SELECT id, absolutePath, prefix, isGit, defaultBranch, createdAt, hidden \"\r\n            \"FROM projects WHERE id = ?\",\r\n            (project_id,),\r\n        ).fetchone",
+          "lineNumber": 98
+        },
+        {
+          "caller": "get_project",
+          "callee": "self.conn.execute",
+          "lineNumber": 98
+        },
+        {
+          "caller": "get_project",
+          "callee": "self._row_to_project",
+          "lineNumber": 104
+        },
+        {
+          "caller": "get_all_projects",
+          "callee": "self.conn.execute(\r\n            \"SELECT id, absolutePath, prefix, isGit, defaultBranch, createdAt, hidden FROM projects\"\r\n        ).fetchall",
+          "lineNumber": 107
+        },
+        {
+          "caller": "get_all_projects",
+          "callee": "self.conn.execute",
+          "lineNumber": 107
+        },
+        {
+          "caller": "get_all_projects",
+          "callee": "self._row_to_project",
+          "lineNumber": 111
+        },
+        {
+          "caller": "delete_project",
+          "callee": "self.conn.execute",
+          "lineNumber": 114
+        },
+        {
+          "caller": "delete_project",
+          "callee": "self.conn.commit",
+          "lineNumber": 115
+        },
+        {
+          "caller": "delete_project",
+          "callee": "NotFoundError",
+          "lineNumber": 117
+        },
+        {
+          "caller": "add_worktree",
+          "callee": "self.get_worktree",
+          "lineNumber": 120
+        },
+        {
+          "caller": "add_worktree",
+          "callee": "ConflictError",
+          "lineNumber": 121
+        },
+        {
+          "caller": "add_worktree",
+          "callee": "self.conn.execute",
+          "lineNumber": 123
+        },
+        {
+          "caller": "add_worktree",
+          "callee": "int",
+          "lineNumber": 140
+        },
+        {
+          "caller": "add_worktree",
+          "callee": "self.conn.commit",
+          "lineNumber": 144
+        },
+        {
+          "caller": "get_worktree",
+          "callee": "self.conn.execute(\r\n            \"SELECT id, projectId, name, branch, baseBranch, baseSha, createdAt,\"\r\n            \" pinnedAt, hiddenAt, sortOrder, branchIsPlaceholder \"\r\n            \"FROM worktrees WHERE id = ?\",\r\n            (worktree_id,),\r\n        ).fetchone",
+          "lineNumber": 147
+        },
+        {
+          "caller": "get_worktree",
+          "callee": "self.conn.execute",
+          "lineNumber": 147
+        },
+        {
+          "caller": "get_worktree",
+          "callee": "self._row_to_worktree",
+          "lineNumber": 154
+        },
+        {
+          "caller": "get_worktrees_for_project",
+          "callee": "self.conn.execute(\r\n            \"SELECT id, projectId, name, branch, baseBranch, baseSha, createdAt,\"\r\n            \" pinnedAt, hiddenAt, sortOrder, branchIsPlaceholder \"\r\n            \"FROM worktrees WHERE projectId = ? ORDER BY sortOrder ASC\",\r\n            (project_id,),\r\n        ).fetchall",
+          "lineNumber": 157
+        },
+        {
+          "caller": "get_worktrees_for_project",
+          "callee": "self.conn.execute",
+          "lineNumber": 157
+        },
+        {
+          "caller": "get_worktrees_for_project",
+          "callee": "self._row_to_worktree",
+          "lineNumber": 164
+        },
+        {
+          "caller": "delete_worktree",
+          "callee": "self.conn.execute",
+          "lineNumber": 167
+        },
+        {
+          "caller": "delete_worktree",
+          "callee": "self.conn.commit",
+          "lineNumber": 168
+        },
+        {
+          "caller": "delete_worktree",
+          "callee": "NotFoundError",
+          "lineNumber": 170
+        },
+        {
+          "caller": "rename_worktree",
+          "callee": "self.conn.execute",
+          "lineNumber": 174
+        },
+        {
+          "caller": "rename_worktree",
+          "callee": "self.conn.commit",
+          "lineNumber": 177
+        },
+        {
+          "caller": "rename_worktree",
+          "callee": "NotFoundError",
+          "lineNumber": 179
+        },
+        {
+          "caller": "get_next_worktree_num",
+          "callee": "self.conn.execute(\r\n            \"SELECT nextWorktreeNum FROM projects WHERE id = ?\", (project_id,)\r\n        ).fetchone",
+          "lineNumber": 182
+        },
+        {
+          "caller": "get_next_worktree_num",
+          "callee": "self.conn.execute",
+          "lineNumber": 182
+        },
+        {
+          "caller": "get_next_worktree_num",
+          "callee": "NotFoundError",
+          "lineNumber": 187
+        },
+        {
+          "caller": "get_next_worktree_num",
+          "callee": "int",
+          "lineNumber": 189
+        },
+        {
+          "caller": "set_next_worktree_num",
+          "callee": "self.conn.execute",
+          "lineNumber": 192
+        },
+        {
+          "caller": "set_next_worktree_num",
+          "callee": "self.conn.commit",
+          "lineNumber": 195
+        },
+        {
+          "caller": "set_next_worktree_num",
+          "callee": "NotFoundError",
+          "lineNumber": 197
+        },
+        {
+          "caller": "add_session",
+          "callee": "self.get_session",
+          "lineNumber": 200
+        },
+        {
+          "caller": "add_session",
+          "callee": "ConflictError",
+          "lineNumber": 201
+        },
+        {
+          "caller": "add_session",
+          "callee": "self.conn.execute",
+          "lineNumber": 202
+        },
+        {
+          "caller": "add_session",
+          "callee": "int",
+          "lineNumber": 213
+        },
+        {
+          "caller": "add_session",
+          "callee": "int",
+          "lineNumber": 220
+        },
+        {
+          "caller": "add_session",
+          "callee": "self.conn.commit",
+          "lineNumber": 235
+        },
+        {
+          "caller": "get_session",
+          "callee": "self.conn.execute(\r\n            \"SELECT * FROM sessions WHERE id = ?\", (session_id,)\r\n        ).fetchone",
+          "lineNumber": 238
+        },
+        {
+          "caller": "get_session",
+          "callee": "self.conn.execute",
+          "lineNumber": 238
+        },
+        {
+          "caller": "get_session",
+          "callee": "self._row_to_session",
+          "lineNumber": 241
+        },
+        {
+          "caller": "get_sessions_for_worktree",
+          "callee": "self.conn.execute(\r\n            \"SELECT * FROM sessions WHERE worktreeId = ? ORDER BY sortOrder ASC\",\r\n            (worktree_id,),\r\n        ).fetchall",
+          "lineNumber": 244
+        },
+        {
+          "caller": "get_sessions_for_worktree",
+          "callee": "self.conn.execute",
+          "lineNumber": 244
+        },
+        {
+          "caller": "get_sessions_for_worktree",
+          "callee": "self._row_to_session",
+          "lineNumber": 248
+        },
+        {
+          "caller": "get_sessions_for_project",
+          "callee": "self.conn.execute(\r\n            \"SELECT * FROM sessions WHERE projectId = ? ORDER BY sortOrder ASC\",\r\n            (project_id,),\r\n        ).fetchall",
+          "lineNumber": 251
+        },
+        {
+          "caller": "get_sessions_for_project",
+          "callee": "self.conn.execute",
+          "lineNumber": 251
+        },
+        {
+          "caller": "get_sessions_for_project",
+          "callee": "self._row_to_session",
+          "lineNumber": 255
+        },
+        {
+          "caller": "update_session_state",
+          "callee": "self.conn.execute",
+          "lineNumber": 260
+        },
+        {
+          "caller": "update_session_state",
+          "callee": "self.conn.commit",
+          "lineNumber": 264
+        },
+        {
+          "caller": "rename_session",
+          "callee": "self.conn.execute",
+          "lineNumber": 270
+        },
+        {
+          "caller": "rename_session",
+          "callee": "self.conn.commit",
+          "lineNumber": 274
+        },
+        {
+          "caller": "rename_session",
+          "callee": "NotFoundError",
+          "lineNumber": 276
+        },
+        {
+          "caller": "delete_session",
+          "callee": "self.conn.execute",
+          "lineNumber": 279
+        },
+        {
+          "caller": "delete_session",
+          "callee": "self.conn.commit",
+          "lineNumber": 280
+        },
+        {
+          "caller": "delete_session",
+          "callee": "NotFoundError",
+          "lineNumber": 282
+        },
+        {
+          "caller": "_row_to_worktree",
+          "callee": "Worktree",
+          "lineNumber": 286
+        },
+        {
+          "caller": "_row_to_worktree",
+          "callee": "bool",
+          "lineNumber": 297
+        },
+        {
+          "caller": "_row_to_project",
+          "callee": "Project",
+          "lineNumber": 302
+        },
+        {
+          "caller": "_row_to_project",
+          "callee": "bool",
+          "lineNumber": 307
+        },
+        {
+          "caller": "_row_to_project",
+          "callee": "bool",
+          "lineNumber": 310
+        },
+        {
+          "caller": "_row_to_session",
+          "callee": "Session",
+          "lineNumber": 315
+        },
+        {
+          "caller": "_row_to_session",
+          "callee": "bool",
+          "lineNumber": 319
+        },
+        {
+          "caller": "_row_to_session",
+          "callee": "_parse_session_type",
+          "lineNumber": 321
+        },
+        {
+          "caller": "_row_to_session",
+          "callee": "_parse_name_source",
+          "lineNumber": 324
+        },
+        {
+          "caller": "_row_to_session",
+          "callee": "bool",
+          "lineNumber": 326
+        },
+        {
+          "caller": "_row_to_session",
+          "callee": "_parse_channel",
+          "lineNumber": 327
+        },
+        {
+          "caller": "_row_to_session",
+          "callee": "_parse_lifecycle_state",
+          "lineNumber": 328
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 7,
+        "functionCount": 6,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "src/orqa/timeutil.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 14,
+      "nonEmptyLines": 9,
+      "functions": [
+        {
+          "name": "now_ms",
+          "startLine": 8,
+          "endLine": 9,
+          "params": []
+        },
+        {
+          "name": "now_iso",
+          "startLine": 11,
+          "endLine": 12,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "now_ms",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "now_iso",
+          "line": 11,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "now_ms",
+          "callee": "int",
+          "lineNumber": 9
+        },
+        {
+          "caller": "now_ms",
+          "callee": "time.time",
+          "lineNumber": 9
+        },
+        {
+          "caller": "now_iso",
+          "callee": "datetime.now(UTC).strftime",
+          "lineNumber": 12
+        },
+        {
+          "caller": "now_iso",
+          "callee": "datetime.now",
+          "lineNumber": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "src/orqa/types.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 100,
+      "nonEmptyLines": 77,
+      "functions": [
+        {
+          "name": "_to_camel",
+          "startLine": 8,
+          "endLine": 10,
+          "params": [
+            "name"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Project",
+          "startLine": 13,
+          "endLine": 25,
+          "methods": [
+            "to_wire"
+          ],
+          "properties": [
+            "id",
+            "name",
+            "path",
+            "prefix",
+            "is_git",
+            "default_branch",
+            "created_at",
+            "hidden"
+          ]
+        },
+        {
+          "name": "Worktree",
+          "startLine": 28,
+          "endLine": 43,
+          "methods": [
+            "to_wire"
+          ],
+          "properties": [
+            "id",
+            "project_id",
+            "name",
+            "branch",
+            "branch_is_placeholder",
+            "base_branch",
+            "base_sha",
+            "created_at",
+            "pinned_at",
+            "hidden_at",
+            "sort_order"
+          ]
+        },
+        {
+          "name": "LifecycleState",
+          "startLine": 48,
+          "endLine": 54,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "SessionType",
+          "startLine": 57,
+          "endLine": 59,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "SessionNameSource",
+          "startLine": 62,
+          "endLine": 64,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "Channel",
+          "startLine": 67,
+          "endLine": 70,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "Session",
+          "startLine": 73,
+          "endLine": 100,
+          "methods": [
+            "to_wire"
+          ],
+          "properties": [
+            "id",
+            "worktree_id",
+            "project_id",
+            "is_main",
+            "sort_order",
+            "type",
+            "mode_id",
+            "name",
+            "name_source",
+            "tmux_name",
+            "use_tmux",
+            "channel",
+            "state",
+            "reason",
+            "last_transition_at",
+            "transcript_kind",
+            "transcript_path",
+            "agent_chat_id",
+            "model_override",
+            "pinned_at",
+            "initial_prompt",
+            "archived_at",
+            "handoff_summary"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "_to_camel",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "Project",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "Worktree",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "LifecycleState",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "SessionType",
+          "line": 57,
+          "isDefault": false
+        },
+        {
+          "name": "SessionNameSource",
+          "line": 62,
+          "isDefault": false
+        },
+        {
+          "name": "Channel",
+          "line": 67,
+          "isDefault": false
+        },
+        {
+          "name": "Session",
+          "line": 73,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_to_camel",
+          "callee": "name.split",
+          "lineNumber": 9
+        },
+        {
+          "caller": "_to_camel",
+          "callee": "\"\".join",
+          "lineNumber": 10
+        },
+        {
+          "caller": "_to_camel",
+          "callee": "part.capitalize",
+          "lineNumber": 10
+        },
+        {
+          "caller": "to_wire",
+          "callee": "self.model_dump",
+          "lineNumber": 25
+        },
+        {
+          "caller": "to_wire",
+          "callee": "self.model_dump",
+          "lineNumber": 43
+        },
+        {
+          "caller": "to_wire",
+          "callee": "self.model_dump",
+          "lineNumber": 100
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 1,
+        "classCount": 7
+      }
+    },
+    {
+      "path": "tests/test_branch_validator.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 54,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "test_accepts_valid_names",
+          "startLine": 6,
+          "endLine": 10,
+          "params": []
+        },
+        {
+          "name": "test_rejects_empty_and_whitespace",
+          "startLine": 13,
+          "endLine": 16,
+          "params": []
+        },
+        {
+          "name": "test_rejects_too_long",
+          "startLine": 19,
+          "endLine": 22,
+          "params": []
+        },
+        {
+          "name": "test_rejects_double_dot",
+          "startLine": 25,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "test_rejects_invalid_first_char_and_space",
+          "startLine": 29,
+          "endLine": 32,
+          "params": []
+        },
+        {
+          "name": "test_branch_exists_in_repo",
+          "startLine": 35,
+          "endLine": 54,
+          "params": [
+            "tmp_path"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "test_accepts_valid_names",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "test_rejects_empty_and_whitespace",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "test_rejects_too_long",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "test_rejects_double_dot",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "test_rejects_invalid_first_char_and_space",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "test_branch_exists_in_repo",
+          "line": 35,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "test_accepts_valid_names",
+          "callee": "validate_branch",
+          "lineNumber": 7
+        },
+        {
+          "caller": "test_accepts_valid_names",
+          "callee": "validate_branch",
+          "lineNumber": 8
+        },
+        {
+          "caller": "test_accepts_valid_names",
+          "callee": "validate_branch",
+          "lineNumber": 9
+        },
+        {
+          "caller": "test_accepts_valid_names",
+          "callee": "validate_branch",
+          "lineNumber": 10
+        },
+        {
+          "caller": "test_rejects_empty_and_whitespace",
+          "callee": "validate_branch",
+          "lineNumber": 14
+        },
+        {
+          "caller": "test_rejects_empty_and_whitespace",
+          "callee": "validate_branch",
+          "lineNumber": 15
+        },
+        {
+          "caller": "test_rejects_empty_and_whitespace",
+          "callee": "validate_branch",
+          "lineNumber": 16
+        },
+        {
+          "caller": "test_rejects_too_long",
+          "callee": "validate_branch",
+          "lineNumber": 20
+        },
+        {
+          "caller": "test_rejects_double_dot",
+          "callee": "validate_branch",
+          "lineNumber": 26
+        },
+        {
+          "caller": "test_rejects_invalid_first_char_and_space",
+          "callee": "validate_branch",
+          "lineNumber": 30
+        },
+        {
+          "caller": "test_rejects_invalid_first_char_and_space",
+          "callee": "validate_branch",
+          "lineNumber": 31
+        },
+        {
+          "caller": "test_rejects_invalid_first_char_and_space",
+          "callee": "validate_branch",
+          "lineNumber": 32
+        },
+        {
+          "caller": "test_branch_exists_in_repo",
+          "callee": "subprocess.run",
+          "lineNumber": 36
+        },
+        {
+          "caller": "test_branch_exists_in_repo",
+          "callee": "subprocess.run",
+          "lineNumber": 37
+        },
+        {
+          "caller": "test_branch_exists_in_repo",
+          "callee": "branch_exists_in_repo",
+          "lineNumber": 53
+        },
+        {
+          "caller": "test_branch_exists_in_repo",
+          "callee": "str",
+          "lineNumber": 53
+        },
+        {
+          "caller": "test_branch_exists_in_repo",
+          "callee": "branch_exists_in_repo",
+          "lineNumber": 54
+        },
+        {
+          "caller": "test_branch_exists_in_repo",
+          "callee": "str",
+          "lineNumber": 54
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_git_utils.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 141,
+      "nonEmptyLines": 100,
+      "functions": [
+        {
+          "name": "_init_repo_with_commit",
+          "startLine": 18,
+          "endLine": 25,
+          "params": [
+            "path",
+            "branch"
+          ]
+        },
+        {
+          "name": "test_rev_parse_returns_sha",
+          "startLine": 28,
+          "endLine": 30,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_rev_parse_unknown_ref_raises",
+          "startLine": 33,
+          "endLine": 36,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_branch_exists",
+          "startLine": 39,
+          "endLine": 42,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_worktree_add_creates_checkout_and_branch",
+          "startLine": 45,
+          "endLine": 52,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_worktree_remove_deletes_checkout",
+          "startLine": 55,
+          "endLine": 62,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_slugify_basic",
+          "startLine": 64,
+          "endLine": 65,
+          "params": []
+        },
+        {
+          "name": "test_slugify_collapses_runs_and_dots",
+          "startLine": 68,
+          "endLine": 69,
+          "params": []
+        },
+        {
+          "name": "test_slugify_all_special_falls_back",
+          "startLine": 72,
+          "endLine": 73,
+          "params": []
+        },
+        {
+          "name": "test_slugify_preserves_internal_dots",
+          "startLine": 76,
+          "endLine": 77,
+          "params": []
+        },
+        {
+          "name": "test_slugify_truncates_at_64",
+          "startLine": 80,
+          "endLine": 81,
+          "params": []
+        },
+        {
+          "name": "test_is_safe_project_id",
+          "startLine": 84,
+          "endLine": 88,
+          "params": []
+        },
+        {
+          "name": "test_generate_prefix_single_word",
+          "startLine": 91,
+          "endLine": 92,
+          "params": []
+        },
+        {
+          "name": "test_generate_prefix_kebab_initials",
+          "startLine": 95,
+          "endLine": 96,
+          "params": []
+        },
+        {
+          "name": "test_generate_prefix_short_id",
+          "startLine": 99,
+          "endLine": 100,
+          "params": []
+        },
+        {
+          "name": "test_generate_prefix_camelcase",
+          "startLine": 103,
+          "endLine": 104,
+          "params": []
+        },
+        {
+          "name": "test_make_unique_prefix_appends_suffix",
+          "startLine": 107,
+          "endLine": 108,
+          "params": []
+        },
+        {
+          "name": "test_make_unique_prefix_exhausts",
+          "startLine": 111,
+          "endLine": 114,
+          "params": []
+        },
+        {
+          "name": "test_is_git_repo",
+          "startLine": 117,
+          "endLine": 120,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_detect_default_branch",
+          "startLine": 123,
+          "endLine": 141,
+          "params": [
+            "tmp_path"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "_init_repo_with_commit",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "test_rev_parse_returns_sha",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "test_rev_parse_unknown_ref_raises",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "test_branch_exists",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "test_worktree_add_creates_checkout_and_branch",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "test_worktree_remove_deletes_checkout",
+          "line": 55,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_basic",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_collapses_runs_and_dots",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_all_special_falls_back",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_preserves_internal_dots",
+          "line": 76,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_truncates_at_64",
+          "line": 80,
+          "isDefault": false
+        },
+        {
+          "name": "test_is_safe_project_id",
+          "line": 84,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_prefix_single_word",
+          "line": 91,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_prefix_kebab_initials",
+          "line": 95,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_prefix_short_id",
+          "line": 99,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_prefix_camelcase",
+          "line": 103,
+          "isDefault": false
+        },
+        {
+          "name": "test_make_unique_prefix_appends_suffix",
+          "line": 107,
+          "isDefault": false
+        },
+        {
+          "name": "test_make_unique_prefix_exhausts",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "test_is_git_repo",
+          "line": 117,
+          "isDefault": false
+        },
+        {
+          "name": "test_detect_default_branch",
+          "line": 123,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_init_repo_with_commit",
+          "callee": "subprocess.run",
+          "lineNumber": 19
+        },
+        {
+          "caller": "_init_repo_with_commit",
+          "callee": "subprocess.run",
+          "lineNumber": 20
+        },
+        {
+          "caller": "test_rev_parse_returns_sha",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 29
+        },
+        {
+          "caller": "test_rev_parse_returns_sha",
+          "callee": "len",
+          "lineNumber": 30
+        },
+        {
+          "caller": "test_rev_parse_returns_sha",
+          "callee": "rev_parse",
+          "lineNumber": 30
+        },
+        {
+          "caller": "test_rev_parse_returns_sha",
+          "callee": "str",
+          "lineNumber": 30
+        },
+        {
+          "caller": "test_rev_parse_unknown_ref_raises",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 34
+        },
+        {
+          "caller": "test_rev_parse_unknown_ref_raises",
+          "callee": "pytest.raises",
+          "lineNumber": 35
+        },
+        {
+          "caller": "test_rev_parse_unknown_ref_raises",
+          "callee": "rev_parse",
+          "lineNumber": 36
+        },
+        {
+          "caller": "test_rev_parse_unknown_ref_raises",
+          "callee": "str",
+          "lineNumber": 36
+        },
+        {
+          "caller": "test_branch_exists",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 40
+        },
+        {
+          "caller": "test_branch_exists",
+          "callee": "branch_exists",
+          "lineNumber": 41
+        },
+        {
+          "caller": "test_branch_exists",
+          "callee": "str",
+          "lineNumber": 41
+        },
+        {
+          "caller": "test_branch_exists",
+          "callee": "branch_exists",
+          "lineNumber": 42
+        },
+        {
+          "caller": "test_branch_exists",
+          "callee": "str",
+          "lineNumber": 42
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "repo.mkdir",
+          "lineNumber": 47
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 48
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "worktree_add",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "str",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "str",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "wt.exists",
+          "lineNumber": 51
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "branch_exists",
+          "lineNumber": 52
+        },
+        {
+          "caller": "test_worktree_add_creates_checkout_and_branch",
+          "callee": "str",
+          "lineNumber": 52
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "repo.mkdir",
+          "lineNumber": 57
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 58
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "worktree_add",
+          "lineNumber": 60
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "str",
+          "lineNumber": 60
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "str",
+          "lineNumber": 60
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "worktree_remove",
+          "lineNumber": 61
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "str",
+          "lineNumber": 61
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "str",
+          "lineNumber": 61
+        },
+        {
+          "caller": "test_worktree_remove_deletes_checkout",
+          "callee": "wt.exists",
+          "lineNumber": 62
+        },
+        {
+          "caller": "test_slugify_basic",
+          "callee": "slugify",
+          "lineNumber": 65
+        },
+        {
+          "caller": "test_slugify_collapses_runs_and_dots",
+          "callee": "slugify",
+          "lineNumber": 69
+        },
+        {
+          "caller": "test_slugify_all_special_falls_back",
+          "callee": "slugify",
+          "lineNumber": 73
+        },
+        {
+          "caller": "test_slugify_preserves_internal_dots",
+          "callee": "slugify",
+          "lineNumber": 77
+        },
+        {
+          "caller": "test_slugify_truncates_at_64",
+          "callee": "len",
+          "lineNumber": 81
+        },
+        {
+          "caller": "test_slugify_truncates_at_64",
+          "callee": "slugify",
+          "lineNumber": 81
+        },
+        {
+          "caller": "test_is_safe_project_id",
+          "callee": "is_safe_project_id",
+          "lineNumber": 85
+        },
+        {
+          "caller": "test_is_safe_project_id",
+          "callee": "is_safe_project_id",
+          "lineNumber": 86
+        },
+        {
+          "caller": "test_is_safe_project_id",
+          "callee": "is_safe_project_id",
+          "lineNumber": 87
+        },
+        {
+          "caller": "test_is_safe_project_id",
+          "callee": "is_safe_project_id",
+          "lineNumber": 88
+        },
+        {
+          "caller": "test_generate_prefix_single_word",
+          "callee": "generate_project_prefix",
+          "lineNumber": 92
+        },
+        {
+          "caller": "test_generate_prefix_kebab_initials",
+          "callee": "generate_project_prefix",
+          "lineNumber": 96
+        },
+        {
+          "caller": "test_generate_prefix_short_id",
+          "callee": "generate_project_prefix",
+          "lineNumber": 100
+        },
+        {
+          "caller": "test_generate_prefix_camelcase",
+          "callee": "generate_project_prefix",
+          "lineNumber": 104
+        },
+        {
+          "caller": "test_make_unique_prefix_appends_suffix",
+          "callee": "make_unique_prefix",
+          "lineNumber": 108
+        },
+        {
+          "caller": "test_make_unique_prefix_exhausts",
+          "callee": "range",
+          "lineNumber": 112
+        },
+        {
+          "caller": "test_make_unique_prefix_exhausts",
+          "callee": "pytest.raises",
+          "lineNumber": 113
+        },
+        {
+          "caller": "test_make_unique_prefix_exhausts",
+          "callee": "make_unique_prefix",
+          "lineNumber": 114
+        },
+        {
+          "caller": "test_is_git_repo",
+          "callee": "is_git_repo",
+          "lineNumber": 118
+        },
+        {
+          "caller": "test_is_git_repo",
+          "callee": "str",
+          "lineNumber": 118
+        },
+        {
+          "caller": "test_is_git_repo",
+          "callee": "subprocess.run",
+          "lineNumber": 119
+        },
+        {
+          "caller": "test_is_git_repo",
+          "callee": "is_git_repo",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_is_git_repo",
+          "callee": "str",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_detect_default_branch",
+          "callee": "subprocess.run",
+          "lineNumber": 124
+        },
+        {
+          "caller": "test_detect_default_branch",
+          "callee": "subprocess.run",
+          "lineNumber": 125
+        },
+        {
+          "caller": "test_detect_default_branch",
+          "callee": "detect_default_branch",
+          "lineNumber": 141
+        },
+        {
+          "caller": "test_detect_default_branch",
+          "callee": "str",
+          "lineNumber": 141
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 20,
+        "functionCount": 20,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_naming.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 46,
+      "nonEmptyLines": 23,
+      "functions": [
+        {
+          "name": "test_scrub_removes_fenced_code_block",
+          "startLine": 4,
+          "endLine": 5,
+          "params": []
+        },
+        {
+          "name": "test_scrub_removes_inline_code",
+          "startLine": 8,
+          "endLine": 9,
+          "params": []
+        },
+        {
+          "name": "test_scrub_removes_urls",
+          "startLine": 12,
+          "endLine": 13,
+          "params": []
+        },
+        {
+          "name": "test_scrub_removes_path_shaped_tokens",
+          "startLine": 16,
+          "endLine": 17,
+          "params": []
+        },
+        {
+          "name": "test_scrub_removes_filename_shaped_tokens",
+          "startLine": 20,
+          "endLine": 21,
+          "params": []
+        },
+        {
+          "name": "test_scrub_expands_nt_contraction",
+          "startLine": 24,
+          "endLine": 25,
+          "params": []
+        },
+        {
+          "name": "test_scrub_strips_possessive_suffix",
+          "startLine": 28,
+          "endLine": 29,
+          "params": []
+        },
+        {
+          "name": "test_slugify_prompt_basic",
+          "startLine": 33,
+          "endLine": 34,
+          "params": []
+        },
+        {
+          "name": "test_slugify_prompt_drops_stopwords",
+          "startLine": 37,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "test_slugify_prompt_all_stopwords_is_empty",
+          "startLine": 41,
+          "endLine": 42,
+          "params": []
+        },
+        {
+          "name": "test_slugify_prompt_with_limits_words",
+          "startLine": 45,
+          "endLine": 46,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "test_scrub_removes_fenced_code_block",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "test_scrub_removes_inline_code",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "test_scrub_removes_urls",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "test_scrub_removes_path_shaped_tokens",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "test_scrub_removes_filename_shaped_tokens",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "test_scrub_expands_nt_contraction",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "test_scrub_strips_possessive_suffix",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_prompt_basic",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_prompt_drops_stopwords",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_prompt_all_stopwords_is_empty",
+          "line": 41,
+          "isDefault": false
+        },
+        {
+          "name": "test_slugify_prompt_with_limits_words",
+          "line": 45,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "test_scrub_removes_fenced_code_block",
+          "callee": "scrub",
+          "lineNumber": 5
+        },
+        {
+          "caller": "test_scrub_removes_inline_code",
+          "callee": "scrub",
+          "lineNumber": 9
+        },
+        {
+          "caller": "test_scrub_removes_urls",
+          "callee": "scrub",
+          "lineNumber": 13
+        },
+        {
+          "caller": "test_scrub_removes_path_shaped_tokens",
+          "callee": "scrub",
+          "lineNumber": 17
+        },
+        {
+          "caller": "test_scrub_removes_filename_shaped_tokens",
+          "callee": "scrub",
+          "lineNumber": 21
+        },
+        {
+          "caller": "test_scrub_expands_nt_contraction",
+          "callee": "scrub",
+          "lineNumber": 25
+        },
+        {
+          "caller": "test_scrub_strips_possessive_suffix",
+          "callee": "scrub",
+          "lineNumber": 29
+        },
+        {
+          "caller": "test_slugify_prompt_basic",
+          "callee": "slugify_prompt",
+          "lineNumber": 34
+        },
+        {
+          "caller": "test_slugify_prompt_drops_stopwords",
+          "callee": "slugify_prompt",
+          "lineNumber": 38
+        },
+        {
+          "caller": "test_slugify_prompt_all_stopwords_is_empty",
+          "callee": "slugify_prompt",
+          "lineNumber": 42
+        },
+        {
+          "caller": "test_slugify_prompt_with_limits_words",
+          "callee": "slugify_prompt_with",
+          "lineNumber": 46
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 11,
+        "functionCount": 11,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_project_cli.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 154,
+      "nonEmptyLines": 111,
+      "functions": [
+        {
+          "name": "_invoke",
+          "startLine": 10,
+          "endLine": 12,
+          "params": [
+            "tmp_path",
+            "monkeypatch",
+            "*args",
+            "stdin_input"
+          ]
+        },
+        {
+          "name": "_add",
+          "startLine": 15,
+          "endLine": 16,
+          "params": [
+            "tmp_path",
+            "monkeypatch",
+            "project_dir",
+            "*args"
+          ]
+        },
+        {
+          "name": "test_add_non_git_accepted",
+          "startLine": 22,
+          "endLine": 27,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_add_duplicate_id_exit_3",
+          "startLine": 30,
+          "endLine": 37,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_add_duplicate_path_exit_3",
+          "startLine": 40,
+          "endLine": 45,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_add_explicit_prefix",
+          "startLine": 48,
+          "endLine": 53,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_add_invalid_prefix_exit_1",
+          "startLine": 56,
+          "endLine": 60,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_add_duplicate_prefix_exit_3",
+          "startLine": 63,
+          "endLine": 70,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_ls_lists_projects",
+          "startLine": 76,
+          "endLine": 86,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_ls_json_returns_array",
+          "startLine": 89,
+          "endLine": 98,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_info_shows_fields",
+          "startLine": 104,
+          "endLine": 111,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_info_json_returns_object",
+          "startLine": 114,
+          "endLine": 123,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_info_unknown_exit_2",
+          "startLine": 126,
+          "endLine": 128,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_rm_confirms_and_removes",
+          "startLine": 134,
+          "endLine": 140,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_rm_wrong_confirmation_exit_1",
+          "startLine": 143,
+          "endLine": 149,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_rm_unknown_exit_2",
+          "startLine": 152,
+          "endLine": 154,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "_invoke",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "_add",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_non_git_accepted",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_duplicate_id_exit_3",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_duplicate_path_exit_3",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_explicit_prefix",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_invalid_prefix_exit_1",
+          "line": 56,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_duplicate_prefix_exit_3",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "test_ls_lists_projects",
+          "line": 76,
+          "isDefault": false
+        },
+        {
+          "name": "test_ls_json_returns_array",
+          "line": 89,
+          "isDefault": false
+        },
+        {
+          "name": "test_info_shows_fields",
+          "line": 104,
+          "isDefault": false
+        },
+        {
+          "name": "test_info_json_returns_object",
+          "line": 114,
+          "isDefault": false
+        },
+        {
+          "name": "test_info_unknown_exit_2",
+          "line": 126,
+          "isDefault": false
+        },
+        {
+          "name": "test_rm_confirms_and_removes",
+          "line": 134,
+          "isDefault": false
+        },
+        {
+          "name": "test_rm_wrong_confirmation_exit_1",
+          "line": 143,
+          "isDefault": false
+        },
+        {
+          "name": "test_rm_unknown_exit_2",
+          "line": 152,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_invoke",
+          "callee": "monkeypatch.setenv",
+          "lineNumber": 11
+        },
+        {
+          "caller": "_invoke",
+          "callee": "str",
+          "lineNumber": 11
+        },
+        {
+          "caller": "_invoke",
+          "callee": "runner.invoke",
+          "lineNumber": 12
+        },
+        {
+          "caller": "_invoke",
+          "callee": "list",
+          "lineNumber": 12
+        },
+        {
+          "caller": "_add",
+          "callee": "_invoke",
+          "lineNumber": 16
+        },
+        {
+          "caller": "_add",
+          "callee": "str",
+          "lineNumber": 16
+        },
+        {
+          "caller": "test_add_non_git_accepted",
+          "callee": "d.mkdir",
+          "lineNumber": 24
+        },
+        {
+          "caller": "test_add_non_git_accepted",
+          "callee": "_add",
+          "lineNumber": 25
+        },
+        {
+          "caller": "test_add_non_git_accepted",
+          "callee": "result.stdout.strip().splitlines",
+          "lineNumber": 27
+        },
+        {
+          "caller": "test_add_non_git_accepted",
+          "callee": "result.stdout.strip",
+          "lineNumber": 27
+        },
+        {
+          "caller": "test_add_duplicate_id_exit_3",
+          "callee": "a.mkdir",
+          "lineNumber": 33
+        },
+        {
+          "caller": "test_add_duplicate_id_exit_3",
+          "callee": "b.mkdir",
+          "lineNumber": 34
+        },
+        {
+          "caller": "test_add_duplicate_id_exit_3",
+          "callee": "_add",
+          "lineNumber": 35
+        },
+        {
+          "caller": "test_add_duplicate_id_exit_3",
+          "callee": "_add",
+          "lineNumber": 36
+        },
+        {
+          "caller": "test_add_duplicate_path_exit_3",
+          "callee": "d.mkdir",
+          "lineNumber": 42
+        },
+        {
+          "caller": "test_add_duplicate_path_exit_3",
+          "callee": "_add",
+          "lineNumber": 43
+        },
+        {
+          "caller": "test_add_duplicate_path_exit_3",
+          "callee": "_add",
+          "lineNumber": 44
+        },
+        {
+          "caller": "test_add_explicit_prefix",
+          "callee": "d.mkdir",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_add_explicit_prefix",
+          "callee": "_add",
+          "lineNumber": 51
+        },
+        {
+          "caller": "test_add_explicit_prefix",
+          "callee": "result.stdout.strip().splitlines",
+          "lineNumber": 53
+        },
+        {
+          "caller": "test_add_explicit_prefix",
+          "callee": "result.stdout.strip",
+          "lineNumber": 53
+        },
+        {
+          "caller": "test_add_invalid_prefix_exit_1",
+          "callee": "d.mkdir",
+          "lineNumber": 58
+        },
+        {
+          "caller": "test_add_invalid_prefix_exit_1",
+          "callee": "_add",
+          "lineNumber": 59
+        },
+        {
+          "caller": "test_add_duplicate_prefix_exit_3",
+          "callee": "a.mkdir",
+          "lineNumber": 66
+        },
+        {
+          "caller": "test_add_duplicate_prefix_exit_3",
+          "callee": "b.mkdir",
+          "lineNumber": 67
+        },
+        {
+          "caller": "test_add_duplicate_prefix_exit_3",
+          "callee": "_add",
+          "lineNumber": 68
+        },
+        {
+          "caller": "test_add_duplicate_prefix_exit_3",
+          "callee": "_add",
+          "lineNumber": 69
+        },
+        {
+          "caller": "test_ls_lists_projects",
+          "callee": "a.mkdir",
+          "lineNumber": 79
+        },
+        {
+          "caller": "test_ls_lists_projects",
+          "callee": "b.mkdir",
+          "lineNumber": 80
+        },
+        {
+          "caller": "test_ls_lists_projects",
+          "callee": "_add",
+          "lineNumber": 81
+        },
+        {
+          "caller": "test_ls_lists_projects",
+          "callee": "_add",
+          "lineNumber": 82
+        },
+        {
+          "caller": "test_ls_lists_projects",
+          "callee": "_invoke",
+          "lineNumber": 83
+        },
+        {
+          "caller": "test_ls_json_returns_array",
+          "callee": "d.mkdir",
+          "lineNumber": 91
+        },
+        {
+          "caller": "test_ls_json_returns_array",
+          "callee": "_add",
+          "lineNumber": 92
+        },
+        {
+          "caller": "test_ls_json_returns_array",
+          "callee": "_invoke",
+          "lineNumber": 93
+        },
+        {
+          "caller": "test_ls_json_returns_array",
+          "callee": "json.loads",
+          "lineNumber": 95
+        },
+        {
+          "caller": "test_ls_json_returns_array",
+          "callee": "isinstance",
+          "lineNumber": 96
+        },
+        {
+          "caller": "test_info_shows_fields",
+          "callee": "d.mkdir",
+          "lineNumber": 106
+        },
+        {
+          "caller": "test_info_shows_fields",
+          "callee": "_add",
+          "lineNumber": 107
+        },
+        {
+          "caller": "test_info_shows_fields",
+          "callee": "_invoke",
+          "lineNumber": 108
+        },
+        {
+          "caller": "test_info_json_returns_object",
+          "callee": "d.mkdir",
+          "lineNumber": 116
+        },
+        {
+          "caller": "test_info_json_returns_object",
+          "callee": "_add",
+          "lineNumber": 117
+        },
+        {
+          "caller": "test_info_json_returns_object",
+          "callee": "_invoke",
+          "lineNumber": 118
+        },
+        {
+          "caller": "test_info_json_returns_object",
+          "callee": "json.loads",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_info_unknown_exit_2",
+          "callee": "_invoke",
+          "lineNumber": 127
+        },
+        {
+          "caller": "test_rm_confirms_and_removes",
+          "callee": "d.mkdir",
+          "lineNumber": 136
+        },
+        {
+          "caller": "test_rm_confirms_and_removes",
+          "callee": "_add",
+          "lineNumber": 137
+        },
+        {
+          "caller": "test_rm_confirms_and_removes",
+          "callee": "_invoke",
+          "lineNumber": 138
+        },
+        {
+          "caller": "test_rm_confirms_and_removes",
+          "callee": "_invoke",
+          "lineNumber": 140
+        },
+        {
+          "caller": "test_rm_wrong_confirmation_exit_1",
+          "callee": "d.mkdir",
+          "lineNumber": 145
+        },
+        {
+          "caller": "test_rm_wrong_confirmation_exit_1",
+          "callee": "_add",
+          "lineNumber": 146
+        },
+        {
+          "caller": "test_rm_wrong_confirmation_exit_1",
+          "callee": "_invoke",
+          "lineNumber": 147
+        },
+        {
+          "caller": "test_rm_wrong_confirmation_exit_1",
+          "callee": "_invoke",
+          "lineNumber": 149
+        },
+        {
+          "caller": "test_rm_unknown_exit_2",
+          "callee": "_invoke",
+          "lineNumber": 153
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 16,
+        "functionCount": 16,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_session_id.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 34,
+      "nonEmptyLines": 21,
+      "functions": [
+        {
+          "name": "test_generate_session_id_agent_format",
+          "startLine": 8,
+          "endLine": 10,
+          "params": []
+        },
+        {
+          "name": "test_generate_session_id_terminal_kind",
+          "startLine": 13,
+          "endLine": 15,
+          "params": []
+        },
+        {
+          "name": "test_generate_session_id_hex_is_lowercase",
+          "startLine": 18,
+          "endLine": 21,
+          "params": []
+        },
+        {
+          "name": "test_generate_session_id_unique",
+          "startLine": 24,
+          "endLine": 26,
+          "params": []
+        },
+        {
+          "name": "test_tmux_name_for_session_prefix",
+          "startLine": 29,
+          "endLine": 30,
+          "params": []
+        },
+        {
+          "name": "test_generate_session_id_rejects_unknown_kind",
+          "startLine": 32,
+          "endLine": 34,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "test_generate_session_id_agent_format",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_session_id_terminal_kind",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_session_id_hex_is_lowercase",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_session_id_unique",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "test_tmux_name_for_session_prefix",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "test_generate_session_id_rejects_unknown_kind",
+          "line": 32,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "test_generate_session_id_agent_format",
+          "callee": "generate_session_id",
+          "lineNumber": 9
+        },
+        {
+          "caller": "test_generate_session_id_agent_format",
+          "callee": "re.fullmatch",
+          "lineNumber": 10
+        },
+        {
+          "caller": "test_generate_session_id_terminal_kind",
+          "callee": "generate_session_id",
+          "lineNumber": 14
+        },
+        {
+          "caller": "test_generate_session_id_terminal_kind",
+          "callee": "re.fullmatch",
+          "lineNumber": 15
+        },
+        {
+          "caller": "test_generate_session_id_hex_is_lowercase",
+          "callee": "generate_session_id",
+          "lineNumber": 19
+        },
+        {
+          "caller": "test_generate_session_id_hex_is_lowercase",
+          "callee": "sid.rsplit",
+          "lineNumber": 20
+        },
+        {
+          "caller": "test_generate_session_id_hex_is_lowercase",
+          "callee": "hexpart.lower",
+          "lineNumber": 21
+        },
+        {
+          "caller": "test_generate_session_id_unique",
+          "callee": "generate_session_id",
+          "lineNumber": 25
+        },
+        {
+          "caller": "test_generate_session_id_unique",
+          "callee": "range",
+          "lineNumber": 25
+        },
+        {
+          "caller": "test_generate_session_id_unique",
+          "callee": "len",
+          "lineNumber": 26
+        },
+        {
+          "caller": "test_tmux_name_for_session_prefix",
+          "callee": "tmux_name_for_session",
+          "lineNumber": 30
+        },
+        {
+          "caller": "test_generate_session_id_rejects_unknown_kind",
+          "callee": "pytest.raises",
+          "lineNumber": 33
+        },
+        {
+          "caller": "test_generate_session_id_rejects_unknown_kind",
+          "callee": "generate_session_id",
+          "lineNumber": 34
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 6,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_session_store.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 234,
+      "nonEmptyLines": 196,
+      "functions": [
+        {
+          "name": "_insert_project",
+          "startLine": 8,
+          "endLine": 15,
+          "params": [
+            "store",
+            "pid"
+          ]
+        },
+        {
+          "name": "_insert_worktree",
+          "startLine": 18,
+          "endLine": 25,
+          "params": [
+            "store",
+            "wid",
+            "pid"
+          ]
+        },
+        {
+          "name": "_session",
+          "startLine": 28,
+          "endLine": 43,
+          "params": [
+            "sid",
+            "**overrides"
+          ]
+        },
+        {
+          "name": "test_add_and_get_session_roundtrip",
+          "startLine": 46,
+          "endLine": 57,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_add_session_duplicate_conflicts",
+          "startLine": 60,
+          "endLine": 67,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_get_sessions_for_worktree_filters_and_orders",
+          "startLine": 70,
+          "endLine": 80,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_get_sessions_for_project",
+          "startLine": 83,
+          "endLine": 90,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_update_session_state_returns_true_and_updates",
+          "startLine": 93,
+          "endLine": 105,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_update_session_state_missing_returns_false",
+          "startLine": 108,
+          "endLine": 116,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_rename_session_sets_name_and_source",
+          "startLine": 119,
+          "endLine": 128,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_delete_session_removes_it",
+          "startLine": 131,
+          "endLine": 138,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_delete_session_missing_raises",
+          "startLine": 141,
+          "endLine": 147,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_row_mapping_roundtrips_enums",
+          "startLine": 150,
+          "endLine": 165,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_row_mapping_unknown_state_defaults_to_idle",
+          "startLine": 168,
+          "endLine": 179,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_get_sessions_for_project_filters_by_project",
+          "startLine": 181,
+          "endLine": 190,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_roundtrip_booleans_and_nulls",
+          "startLine": 193,
+          "endLine": 202,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_update_state_stores_reason",
+          "startLine": 205,
+          "endLine": 213,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_unknown_channel_reads_as_none",
+          "startLine": 216,
+          "endLine": 224,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_rename_without_source_clears_it",
+          "startLine": 227,
+          "endLine": 234,
+          "params": [
+            "tmp_path"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "_insert_project",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "_insert_worktree",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "_session",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_and_get_session_roundtrip",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_session_duplicate_conflicts",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "test_get_sessions_for_worktree_filters_and_orders",
+          "line": 70,
+          "isDefault": false
+        },
+        {
+          "name": "test_get_sessions_for_project",
+          "line": 83,
+          "isDefault": false
+        },
+        {
+          "name": "test_update_session_state_returns_true_and_updates",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "test_update_session_state_missing_returns_false",
+          "line": 108,
+          "isDefault": false
+        },
+        {
+          "name": "test_rename_session_sets_name_and_source",
+          "line": 119,
+          "isDefault": false
+        },
+        {
+          "name": "test_delete_session_removes_it",
+          "line": 131,
+          "isDefault": false
+        },
+        {
+          "name": "test_delete_session_missing_raises",
+          "line": 141,
+          "isDefault": false
+        },
+        {
+          "name": "test_row_mapping_roundtrips_enums",
+          "line": 150,
+          "isDefault": false
+        },
+        {
+          "name": "test_row_mapping_unknown_state_defaults_to_idle",
+          "line": 168,
+          "isDefault": false
+        },
+        {
+          "name": "test_get_sessions_for_project_filters_by_project",
+          "line": 181,
+          "isDefault": false
+        },
+        {
+          "name": "test_roundtrip_booleans_and_nulls",
+          "line": 193,
+          "isDefault": false
+        },
+        {
+          "name": "test_update_state_stores_reason",
+          "line": 205,
+          "isDefault": false
+        },
+        {
+          "name": "test_unknown_channel_reads_as_none",
+          "line": 216,
+          "isDefault": false
+        },
+        {
+          "name": "test_rename_without_source_clears_it",
+          "line": 227,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_insert_project",
+          "callee": "store.conn.execute",
+          "lineNumber": 9
+        },
+        {
+          "caller": "_insert_project",
+          "callee": "store.conn.commit",
+          "lineNumber": 15
+        },
+        {
+          "caller": "_insert_worktree",
+          "callee": "store.conn.execute",
+          "lineNumber": 19
+        },
+        {
+          "caller": "_insert_worktree",
+          "callee": "store.conn.commit",
+          "lineNumber": 25
+        },
+        {
+          "caller": "_session",
+          "callee": "dict",
+          "lineNumber": 29
+        },
+        {
+          "caller": "_session",
+          "callee": "base.update",
+          "lineNumber": 42
+        },
+        {
+          "caller": "_session",
+          "callee": "Session",
+          "lineNumber": 43
+        },
+        {
+          "caller": "test_add_and_get_session_roundtrip",
+          "callee": "Store",
+          "lineNumber": 47
+        },
+        {
+          "caller": "test_add_and_get_session_roundtrip",
+          "callee": "_insert_project",
+          "lineNumber": 48
+        },
+        {
+          "caller": "test_add_and_get_session_roundtrip",
+          "callee": "_insert_worktree",
+          "lineNumber": 49
+        },
+        {
+          "caller": "test_add_and_get_session_roundtrip",
+          "callee": "store.add_session",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_add_and_get_session_roundtrip",
+          "callee": "_session",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_add_and_get_session_roundtrip",
+          "callee": "store.get_session",
+          "lineNumber": 51
+        },
+        {
+          "caller": "test_add_and_get_session_roundtrip",
+          "callee": "store.close",
+          "lineNumber": 57
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "Store",
+          "lineNumber": 61
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "_insert_project",
+          "lineNumber": 62
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "_insert_worktree",
+          "lineNumber": 63
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "store.add_session",
+          "lineNumber": 64
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "_session",
+          "lineNumber": 64
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "pytest.raises",
+          "lineNumber": 65
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "store.add_session",
+          "lineNumber": 66
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "_session",
+          "lineNumber": 66
+        },
+        {
+          "caller": "test_add_session_duplicate_conflicts",
+          "callee": "store.close",
+          "lineNumber": 67
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "Store",
+          "lineNumber": 71
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "_insert_project",
+          "lineNumber": 72
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "_insert_worktree",
+          "lineNumber": 73
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "_insert_worktree",
+          "lineNumber": 74
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "store.add_session",
+          "lineNumber": 75
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "_session",
+          "lineNumber": 75
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "store.add_session",
+          "lineNumber": 76
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "_session",
+          "lineNumber": 76
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "store.add_session",
+          "lineNumber": 77
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "_session",
+          "lineNumber": 77
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "store.get_sessions_for_worktree",
+          "lineNumber": 78
+        },
+        {
+          "caller": "test_get_sessions_for_worktree_filters_and_orders",
+          "callee": "store.close",
+          "lineNumber": 80
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "Store",
+          "lineNumber": 84
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "_insert_project",
+          "lineNumber": 85
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "_insert_worktree",
+          "lineNumber": 86
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "store.add_session",
+          "lineNumber": 87
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "_session",
+          "lineNumber": 87
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "store.add_session",
+          "lineNumber": 88
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "_session",
+          "lineNumber": 88
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "len",
+          "lineNumber": 89
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "store.get_sessions_for_project",
+          "lineNumber": 89
+        },
+        {
+          "caller": "test_get_sessions_for_project",
+          "callee": "store.close",
+          "lineNumber": 90
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "Store",
+          "lineNumber": 94
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "_insert_project",
+          "lineNumber": 95
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "_insert_worktree",
+          "lineNumber": 96
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "store.add_session",
+          "lineNumber": 97
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "_session",
+          "lineNumber": 97
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "store.update_session_state",
+          "lineNumber": 98
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "store.get_session",
+          "lineNumber": 102
+        },
+        {
+          "caller": "test_update_session_state_returns_true_and_updates",
+          "callee": "store.close",
+          "lineNumber": 105
+        },
+        {
+          "caller": "test_update_session_state_missing_returns_false",
+          "callee": "Store",
+          "lineNumber": 109
+        },
+        {
+          "caller": "test_update_session_state_missing_returns_false",
+          "callee": "_insert_project",
+          "lineNumber": 110
+        },
+        {
+          "caller": "test_update_session_state_missing_returns_false",
+          "callee": "_insert_worktree",
+          "lineNumber": 111
+        },
+        {
+          "caller": "test_update_session_state_missing_returns_false",
+          "callee": "store.update_session_state",
+          "lineNumber": 112
+        },
+        {
+          "caller": "test_update_session_state_missing_returns_false",
+          "callee": "store.close",
+          "lineNumber": 116
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "Store",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "_insert_project",
+          "lineNumber": 121
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "_insert_worktree",
+          "lineNumber": 122
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "store.add_session",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "_session",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "store.rename_session",
+          "lineNumber": 124
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "store.get_session",
+          "lineNumber": 125
+        },
+        {
+          "caller": "test_rename_session_sets_name_and_source",
+          "callee": "store.close",
+          "lineNumber": 128
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "Store",
+          "lineNumber": 132
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "_insert_project",
+          "lineNumber": 133
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "_insert_worktree",
+          "lineNumber": 134
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "store.add_session",
+          "lineNumber": 135
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "_session",
+          "lineNumber": 135
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "store.delete_session",
+          "lineNumber": 136
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "store.get_session",
+          "lineNumber": 137
+        },
+        {
+          "caller": "test_delete_session_removes_it",
+          "callee": "store.close",
+          "lineNumber": 138
+        },
+        {
+          "caller": "test_delete_session_missing_raises",
+          "callee": "Store",
+          "lineNumber": 142
+        },
+        {
+          "caller": "test_delete_session_missing_raises",
+          "callee": "_insert_project",
+          "lineNumber": 143
+        },
+        {
+          "caller": "test_delete_session_missing_raises",
+          "callee": "_insert_worktree",
+          "lineNumber": 144
+        },
+        {
+          "caller": "test_delete_session_missing_raises",
+          "callee": "pytest.raises",
+          "lineNumber": 145
+        },
+        {
+          "caller": "test_delete_session_missing_raises",
+          "callee": "store.delete_session",
+          "lineNumber": 146
+        },
+        {
+          "caller": "test_delete_session_missing_raises",
+          "callee": "store.close",
+          "lineNumber": 147
+        },
+        {
+          "caller": "test_row_mapping_roundtrips_enums",
+          "callee": "Store",
+          "lineNumber": 151
+        },
+        {
+          "caller": "test_row_mapping_roundtrips_enums",
+          "callee": "_insert_project",
+          "lineNumber": 152
+        },
+        {
+          "caller": "test_row_mapping_roundtrips_enums",
+          "callee": "_insert_worktree",
+          "lineNumber": 153
+        },
+        {
+          "caller": "test_row_mapping_roundtrips_enums",
+          "callee": "store.add_session",
+          "lineNumber": 154
+        },
+        {
+          "caller": "test_row_mapping_roundtrips_enums",
+          "callee": "_session",
+          "lineNumber": 155
+        },
+        {
+          "caller": "test_row_mapping_roundtrips_enums",
+          "callee": "store.get_session",
+          "lineNumber": 161
+        },
+        {
+          "caller": "test_row_mapping_roundtrips_enums",
+          "callee": "store.close",
+          "lineNumber": 165
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "Store",
+          "lineNumber": 169
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "_insert_project",
+          "lineNumber": 170
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "_insert_worktree",
+          "lineNumber": 171
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "store.add_session",
+          "lineNumber": 172
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "_session",
+          "lineNumber": 172
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "store.conn.execute",
+          "lineNumber": 173
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "store.conn.commit",
+          "lineNumber": 176
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "store.get_session",
+          "lineNumber": 177
+        },
+        {
+          "caller": "test_row_mapping_unknown_state_defaults_to_idle",
+          "callee": "store.close",
+          "lineNumber": 179
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "Store",
+          "lineNumber": 182
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "_insert_project",
+          "lineNumber": 183
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "_insert_project",
+          "lineNumber": 184
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "_insert_worktree",
+          "lineNumber": 185
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "store.add_session",
+          "lineNumber": 186
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "_session",
+          "lineNumber": 186
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "store.add_session",
+          "lineNumber": 187
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "_session",
+          "lineNumber": 187
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "store.get_sessions_for_project",
+          "lineNumber": 188
+        },
+        {
+          "caller": "test_get_sessions_for_project_filters_by_project",
+          "callee": "store.close",
+          "lineNumber": 190
+        },
+        {
+          "caller": "test_roundtrip_booleans_and_nulls",
+          "callee": "Store",
+          "lineNumber": 194
+        },
+        {
+          "caller": "test_roundtrip_booleans_and_nulls",
+          "callee": "_insert_project",
+          "lineNumber": 195
+        },
+        {
+          "caller": "test_roundtrip_booleans_and_nulls",
+          "callee": "_insert_worktree",
+          "lineNumber": 196
+        },
+        {
+          "caller": "test_roundtrip_booleans_and_nulls",
+          "callee": "store.add_session",
+          "lineNumber": 197
+        },
+        {
+          "caller": "test_roundtrip_booleans_and_nulls",
+          "callee": "_session",
+          "lineNumber": 197
+        },
+        {
+          "caller": "test_roundtrip_booleans_and_nulls",
+          "callee": "store.get_session",
+          "lineNumber": 198
+        },
+        {
+          "caller": "test_roundtrip_booleans_and_nulls",
+          "callee": "store.close",
+          "lineNumber": 202
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "Store",
+          "lineNumber": 206
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "_insert_project",
+          "lineNumber": 207
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "_insert_worktree",
+          "lineNumber": 208
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "store.add_session",
+          "lineNumber": 209
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "_session",
+          "lineNumber": 209
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "store.update_session_state",
+          "lineNumber": 210
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "store.get_session",
+          "lineNumber": 211
+        },
+        {
+          "caller": "test_update_state_stores_reason",
+          "callee": "store.close",
+          "lineNumber": 213
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "Store",
+          "lineNumber": 217
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "_insert_project",
+          "lineNumber": 218
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "_insert_worktree",
+          "lineNumber": 219
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "store.add_session",
+          "lineNumber": 220
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "_session",
+          "lineNumber": 220
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "store.conn.execute",
+          "lineNumber": 221
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "store.conn.commit",
+          "lineNumber": 222
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "store.get_session",
+          "lineNumber": 223
+        },
+        {
+          "caller": "test_unknown_channel_reads_as_none",
+          "callee": "store.close",
+          "lineNumber": 224
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "Store",
+          "lineNumber": 228
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "_insert_project",
+          "lineNumber": 229
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "_insert_worktree",
+          "lineNumber": 230
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "store.add_session",
+          "lineNumber": 231
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "_session",
+          "lineNumber": 231
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "store.rename_session",
+          "lineNumber": 232
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "store.get_session",
+          "lineNumber": 233
+        },
+        {
+          "caller": "test_rename_without_source_clears_it",
+          "callee": "store.close",
+          "lineNumber": 234
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 19,
+        "functionCount": 19,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_sessions.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 146,
+      "nonEmptyLines": 120,
+      "functions": [
+        {
+          "name": "_columns",
+          "startLine": 10,
+          "endLine": 11,
+          "params": [
+            "store"
+          ]
+        },
+        {
+          "name": "_insert_project",
+          "startLine": 14,
+          "endLine": 21,
+          "params": [
+            "store",
+            "pid"
+          ]
+        },
+        {
+          "name": "test_sessions_table_has_core_columns",
+          "startLine": 24,
+          "endLine": 32,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_is_main_requires_worktree",
+          "startLine": 35,
+          "endLine": 49,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_type_check_rejects_bogus_value",
+          "startLine": 52,
+          "endLine": 60,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_session_to_wire_uses_camel_keys_and_snake_values",
+          "startLine": 63,
+          "endLine": 84,
+          "params": []
+        },
+        {
+          "name": "test_session_wire_is_json_serializable",
+          "startLine": 87,
+          "endLine": 100,
+          "params": []
+        },
+        {
+          "name": "test_bogus_type_fails_on_the_check",
+          "startLine": 108,
+          "endLine": 116,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_unknown_project_is_rejected",
+          "startLine": 119,
+          "endLine": 123,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_deleting_project_deletes_its_sessions",
+          "startLine": 126,
+          "endLine": 135,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_wire_values_are_plain_str_not_enum",
+          "startLine": 138,
+          "endLine": 146,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_columns",
+          "line": 10,
+          "isDefault": false
+        },
+        {
+          "name": "_insert_project",
+          "line": 14,
+          "isDefault": false
+        },
+        {
+          "name": "test_sessions_table_has_core_columns",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "test_is_main_requires_worktree",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "test_type_check_rejects_bogus_value",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "test_session_to_wire_uses_camel_keys_and_snake_values",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "test_session_wire_is_json_serializable",
+          "line": 87,
+          "isDefault": false
+        },
+        {
+          "name": "test_bogus_type_fails_on_the_check",
+          "line": 108,
+          "isDefault": false
+        },
+        {
+          "name": "test_unknown_project_is_rejected",
+          "line": 119,
+          "isDefault": false
+        },
+        {
+          "name": "test_deleting_project_deletes_its_sessions",
+          "line": 126,
+          "isDefault": false
+        },
+        {
+          "name": "test_wire_values_are_plain_str_not_enum",
+          "line": 138,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_columns",
+          "callee": "store.conn.execute",
+          "lineNumber": 11
+        },
+        {
+          "caller": "_insert_project",
+          "callee": "store.conn.execute",
+          "lineNumber": 15
+        },
+        {
+          "caller": "_insert_project",
+          "callee": "store.conn.commit",
+          "lineNumber": 21
+        },
+        {
+          "caller": "test_sessions_table_has_core_columns",
+          "callee": "Store",
+          "lineNumber": 25
+        },
+        {
+          "caller": "test_sessions_table_has_core_columns",
+          "callee": "_columns",
+          "lineNumber": 26
+        },
+        {
+          "caller": "test_sessions_table_has_core_columns",
+          "callee": "store.close",
+          "lineNumber": 32
+        },
+        {
+          "caller": "test_is_main_requires_worktree",
+          "callee": "Store",
+          "lineNumber": 36
+        },
+        {
+          "caller": "test_is_main_requires_worktree",
+          "callee": "_insert_project",
+          "lineNumber": 37
+        },
+        {
+          "caller": "test_is_main_requires_worktree",
+          "callee": "store.conn.execute",
+          "lineNumber": 38
+        },
+        {
+          "caller": "test_is_main_requires_worktree",
+          "callee": "store.conn.commit",
+          "lineNumber": 42
+        },
+        {
+          "caller": "test_is_main_requires_worktree",
+          "callee": "pytest.raises",
+          "lineNumber": 44
+        },
+        {
+          "caller": "test_is_main_requires_worktree",
+          "callee": "store.conn.execute",
+          "lineNumber": 45
+        },
+        {
+          "caller": "test_is_main_requires_worktree",
+          "callee": "store.close",
+          "lineNumber": 49
+        },
+        {
+          "caller": "test_type_check_rejects_bogus_value",
+          "callee": "Store",
+          "lineNumber": 53
+        },
+        {
+          "caller": "test_type_check_rejects_bogus_value",
+          "callee": "_insert_project",
+          "lineNumber": 54
+        },
+        {
+          "caller": "test_type_check_rejects_bogus_value",
+          "callee": "pytest.raises",
+          "lineNumber": 55
+        },
+        {
+          "caller": "test_type_check_rejects_bogus_value",
+          "callee": "store.conn.execute",
+          "lineNumber": 56
+        },
+        {
+          "caller": "test_type_check_rejects_bogus_value",
+          "callee": "store.close",
+          "lineNumber": 60
+        },
+        {
+          "caller": "test_session_to_wire_uses_camel_keys_and_snake_values",
+          "callee": "Session",
+          "lineNumber": 64
+        },
+        {
+          "caller": "test_session_to_wire_uses_camel_keys_and_snake_values",
+          "callee": "s.to_wire",
+          "lineNumber": 78
+        },
+        {
+          "caller": "test_session_wire_is_json_serializable",
+          "callee": "Session",
+          "lineNumber": 88
+        },
+        {
+          "caller": "test_session_wire_is_json_serializable",
+          "callee": "json.dumps",
+          "lineNumber": 98
+        },
+        {
+          "caller": "test_session_wire_is_json_serializable",
+          "callee": "s.to_wire",
+          "lineNumber": 98
+        },
+        {
+          "caller": "test_bogus_type_fails_on_the_check",
+          "callee": "Store",
+          "lineNumber": 109
+        },
+        {
+          "caller": "test_bogus_type_fails_on_the_check",
+          "callee": "_insert_project",
+          "lineNumber": 110
+        },
+        {
+          "caller": "test_bogus_type_fails_on_the_check",
+          "callee": "pytest.raises",
+          "lineNumber": 111
+        },
+        {
+          "caller": "test_bogus_type_fails_on_the_check",
+          "callee": "store.conn.execute",
+          "lineNumber": 112
+        },
+        {
+          "caller": "test_bogus_type_fails_on_the_check",
+          "callee": "store.close",
+          "lineNumber": 116
+        },
+        {
+          "caller": "test_unknown_project_is_rejected",
+          "callee": "Store",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_unknown_project_is_rejected",
+          "callee": "pytest.raises",
+          "lineNumber": 121
+        },
+        {
+          "caller": "test_unknown_project_is_rejected",
+          "callee": "store.conn.execute",
+          "lineNumber": 122
+        },
+        {
+          "caller": "test_unknown_project_is_rejected",
+          "callee": "store.close",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "Store",
+          "lineNumber": 127
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "_insert_project",
+          "lineNumber": 128
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "store.conn.execute",
+          "lineNumber": 129
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "store.conn.commit",
+          "lineNumber": 130
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "store.conn.execute",
+          "lineNumber": 131
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "store.conn.commit",
+          "lineNumber": 132
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "store.conn.execute(\"SELECT COUNT(*) FROM sessions\").fetchone",
+          "lineNumber": 133
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "store.conn.execute",
+          "lineNumber": 133
+        },
+        {
+          "caller": "test_deleting_project_deletes_its_sessions",
+          "callee": "store.close",
+          "lineNumber": 135
+        },
+        {
+          "caller": "test_wire_values_are_plain_str_not_enum",
+          "callee": "Session",
+          "lineNumber": 139
+        },
+        {
+          "caller": "test_wire_values_are_plain_str_not_enum",
+          "callee": "s.to_wire",
+          "lineNumber": 144
+        },
+        {
+          "caller": "test_wire_values_are_plain_str_not_enum",
+          "callee": "type",
+          "lineNumber": 145
+        },
+        {
+          "caller": "test_wire_values_are_plain_str_not_enum",
+          "callee": "type",
+          "lineNumber": 146
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 11,
+        "functionCount": 11,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_store.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 195,
+      "nonEmptyLines": 155,
+      "functions": [
+        {
+          "name": "make_project",
+          "startLine": 9,
+          "endLine": 21,
+          "params": [
+            "id",
+            "**overrides"
+          ]
+        },
+        {
+          "name": "test_add_and_get",
+          "startLine": 24,
+          "endLine": 33,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_add_duplicate_conflicts",
+          "startLine": 36,
+          "endLine": 41,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_get_unknown_is_none",
+          "startLine": 44,
+          "endLine": 47,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_delete",
+          "startLine": 50,
+          "endLine": 55,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_delete_unknown_raises",
+          "startLine": 58,
+          "endLine": 62,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_pragmas",
+          "startLine": 65,
+          "endLine": 69,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_wire_omits_none_default_branch",
+          "startLine": 72,
+          "endLine": 78,
+          "params": []
+        },
+        {
+          "name": "test_worktree_and_ordered_list_tables_exist",
+          "startLine": 80,
+          "endLine": 85,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_worktree_fk_cascade",
+          "startLine": 88,
+          "endLine": 99,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_add_column_if_missing_idempotent",
+          "startLine": 102,
+          "endLine": 107,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "make_worktree",
+          "startLine": 110,
+          "endLine": 118,
+          "params": [
+            "id",
+            "**overrides"
+          ]
+        },
+        {
+          "name": "test_add_and_get_worktree",
+          "startLine": 121,
+          "endLine": 130,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_add_duplicate_worktree_conflicts",
+          "startLine": 133,
+          "endLine": 139,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_get_worktrees_for_project_sorted",
+          "startLine": 142,
+          "endLine": 149,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_rename_worktree",
+          "startLine": 152,
+          "endLine": 160,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_delete_worktree",
+          "startLine": 163,
+          "endLine": 169,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_next_worktree_num_roundtrip",
+          "startLine": 172,
+          "endLine": 178,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_worktree_wire_shape",
+          "startLine": 181,
+          "endLine": 188,
+          "params": []
+        },
+        {
+          "name": "test_delete_missing_worktree_raises",
+          "startLine": 191,
+          "endLine": 195,
+          "params": [
+            "tmp_path"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "make_project",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_and_get",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_duplicate_conflicts",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "test_get_unknown_is_none",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "test_delete",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "test_delete_unknown_raises",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "test_pragmas",
+          "line": 65,
+          "isDefault": false
+        },
+        {
+          "name": "test_wire_omits_none_default_branch",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "test_worktree_and_ordered_list_tables_exist",
+          "line": 80,
+          "isDefault": false
+        },
+        {
+          "name": "test_worktree_fk_cascade",
+          "line": 88,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_column_if_missing_idempotent",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "make_worktree",
+          "line": 110,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_and_get_worktree",
+          "line": 121,
+          "isDefault": false
+        },
+        {
+          "name": "test_add_duplicate_worktree_conflicts",
+          "line": 133,
+          "isDefault": false
+        },
+        {
+          "name": "test_get_worktrees_for_project_sorted",
+          "line": 142,
+          "isDefault": false
+        },
+        {
+          "name": "test_rename_worktree",
+          "line": 152,
+          "isDefault": false
+        },
+        {
+          "name": "test_delete_worktree",
+          "line": 163,
+          "isDefault": false
+        },
+        {
+          "name": "test_next_worktree_num_roundtrip",
+          "line": 172,
+          "isDefault": false
+        },
+        {
+          "name": "test_worktree_wire_shape",
+          "line": 181,
+          "isDefault": false
+        },
+        {
+          "name": "test_delete_missing_worktree_raises",
+          "line": 191,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "make_project",
+          "callee": "dict",
+          "lineNumber": 10
+        },
+        {
+          "caller": "make_project",
+          "callee": "defaults.update",
+          "lineNumber": 20
+        },
+        {
+          "caller": "make_project",
+          "callee": "Project",
+          "lineNumber": 21
+        },
+        {
+          "caller": "test_add_and_get",
+          "callee": "Store",
+          "lineNumber": 25
+        },
+        {
+          "caller": "test_add_and_get",
+          "callee": "store.add_project",
+          "lineNumber": 26
+        },
+        {
+          "caller": "test_add_and_get",
+          "callee": "make_project",
+          "lineNumber": 26
+        },
+        {
+          "caller": "test_add_and_get",
+          "callee": "store.get_project",
+          "lineNumber": 27
+        },
+        {
+          "caller": "test_add_and_get",
+          "callee": "store.close",
+          "lineNumber": 33
+        },
+        {
+          "caller": "test_add_duplicate_conflicts",
+          "callee": "Store",
+          "lineNumber": 37
+        },
+        {
+          "caller": "test_add_duplicate_conflicts",
+          "callee": "store.add_project",
+          "lineNumber": 38
+        },
+        {
+          "caller": "test_add_duplicate_conflicts",
+          "callee": "make_project",
+          "lineNumber": 38
+        },
+        {
+          "caller": "test_add_duplicate_conflicts",
+          "callee": "pytest.raises",
+          "lineNumber": 39
+        },
+        {
+          "caller": "test_add_duplicate_conflicts",
+          "callee": "store.add_project",
+          "lineNumber": 40
+        },
+        {
+          "caller": "test_add_duplicate_conflicts",
+          "callee": "make_project",
+          "lineNumber": 40
+        },
+        {
+          "caller": "test_add_duplicate_conflicts",
+          "callee": "store.close",
+          "lineNumber": 41
+        },
+        {
+          "caller": "test_get_unknown_is_none",
+          "callee": "Store",
+          "lineNumber": 45
+        },
+        {
+          "caller": "test_get_unknown_is_none",
+          "callee": "store.get_project",
+          "lineNumber": 46
+        },
+        {
+          "caller": "test_get_unknown_is_none",
+          "callee": "store.close",
+          "lineNumber": 47
+        },
+        {
+          "caller": "test_delete",
+          "callee": "Store",
+          "lineNumber": 51
+        },
+        {
+          "caller": "test_delete",
+          "callee": "store.add_project",
+          "lineNumber": 52
+        },
+        {
+          "caller": "test_delete",
+          "callee": "make_project",
+          "lineNumber": 52
+        },
+        {
+          "caller": "test_delete",
+          "callee": "store.delete_project",
+          "lineNumber": 53
+        },
+        {
+          "caller": "test_delete",
+          "callee": "store.get_project",
+          "lineNumber": 54
+        },
+        {
+          "caller": "test_delete",
+          "callee": "store.close",
+          "lineNumber": 55
+        },
+        {
+          "caller": "test_delete_unknown_raises",
+          "callee": "Store",
+          "lineNumber": 59
+        },
+        {
+          "caller": "test_delete_unknown_raises",
+          "callee": "pytest.raises",
+          "lineNumber": 60
+        },
+        {
+          "caller": "test_delete_unknown_raises",
+          "callee": "store.delete_project",
+          "lineNumber": 61
+        },
+        {
+          "caller": "test_delete_unknown_raises",
+          "callee": "store.close",
+          "lineNumber": 62
+        },
+        {
+          "caller": "test_pragmas",
+          "callee": "Store",
+          "lineNumber": 66
+        },
+        {
+          "caller": "test_pragmas",
+          "callee": "store.conn.execute(\"PRAGMA journal_mode\").fetchone",
+          "lineNumber": 67
+        },
+        {
+          "caller": "test_pragmas",
+          "callee": "store.conn.execute",
+          "lineNumber": 67
+        },
+        {
+          "caller": "test_pragmas",
+          "callee": "store.conn.execute(\"PRAGMA foreign_keys\").fetchone",
+          "lineNumber": 68
+        },
+        {
+          "caller": "test_pragmas",
+          "callee": "store.conn.execute",
+          "lineNumber": 68
+        },
+        {
+          "caller": "test_pragmas",
+          "callee": "store.close",
+          "lineNumber": 69
+        },
+        {
+          "caller": "test_wire_omits_none_default_branch",
+          "callee": "make_project",
+          "lineNumber": 73
+        },
+        {
+          "caller": "test_wire_omits_none_default_branch",
+          "callee": "p.to_wire",
+          "lineNumber": 74
+        },
+        {
+          "caller": "test_worktree_and_ordered_list_tables_exist",
+          "callee": "Store",
+          "lineNumber": 81
+        },
+        {
+          "caller": "test_worktree_and_ordered_list_tables_exist",
+          "callee": "store.conn.execute",
+          "lineNumber": 82
+        },
+        {
+          "caller": "test_worktree_and_ordered_list_tables_exist",
+          "callee": "store.close",
+          "lineNumber": 85
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "Store",
+          "lineNumber": 89
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "store.add_project",
+          "lineNumber": 90
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "make_project",
+          "lineNumber": 90
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "store.conn.execute",
+          "lineNumber": 91
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "store.conn.commit",
+          "lineNumber": 95
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "store.delete_project",
+          "lineNumber": 96
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "store.conn.execute(\"SELECT id FROM worktrees WHERE id = 'ma-1'\").fetchone",
+          "lineNumber": 97
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "store.conn.execute",
+          "lineNumber": 97
+        },
+        {
+          "caller": "test_worktree_fk_cascade",
+          "callee": "store.close",
+          "lineNumber": 99
+        },
+        {
+          "caller": "test_add_column_if_missing_idempotent",
+          "callee": "Store",
+          "lineNumber": 103
+        },
+        {
+          "caller": "test_add_column_if_missing_idempotent",
+          "callee": "add_column_if_missing",
+          "lineNumber": 104
+        },
+        {
+          "caller": "test_add_column_if_missing_idempotent",
+          "callee": "store.conn.execute",
+          "lineNumber": 105
+        },
+        {
+          "caller": "test_add_column_if_missing_idempotent",
+          "callee": "cols.count",
+          "lineNumber": 106
+        },
+        {
+          "caller": "test_add_column_if_missing_idempotent",
+          "callee": "store.close",
+          "lineNumber": 107
+        },
+        {
+          "caller": "make_worktree",
+          "callee": "dict",
+          "lineNumber": 111
+        },
+        {
+          "caller": "make_worktree",
+          "callee": "defaults.update",
+          "lineNumber": 117
+        },
+        {
+          "caller": "make_worktree",
+          "callee": "Worktree",
+          "lineNumber": 118
+        },
+        {
+          "caller": "test_add_and_get_worktree",
+          "callee": "Store",
+          "lineNumber": 122
+        },
+        {
+          "caller": "test_add_and_get_worktree",
+          "callee": "store.add_project",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_add_and_get_worktree",
+          "callee": "make_project",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_add_and_get_worktree",
+          "callee": "store.add_worktree",
+          "lineNumber": 124
+        },
+        {
+          "caller": "test_add_and_get_worktree",
+          "callee": "make_worktree",
+          "lineNumber": 124
+        },
+        {
+          "caller": "test_add_and_get_worktree",
+          "callee": "store.get_worktree",
+          "lineNumber": 125
+        },
+        {
+          "caller": "test_add_and_get_worktree",
+          "callee": "store.close",
+          "lineNumber": 130
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "Store",
+          "lineNumber": 134
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "store.add_project",
+          "lineNumber": 135
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "make_project",
+          "lineNumber": 135
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "store.add_worktree",
+          "lineNumber": 136
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "make_worktree",
+          "lineNumber": 136
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "pytest.raises",
+          "lineNumber": 137
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "store.add_worktree",
+          "lineNumber": 138
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "make_worktree",
+          "lineNumber": 138
+        },
+        {
+          "caller": "test_add_duplicate_worktree_conflicts",
+          "callee": "store.close",
+          "lineNumber": 139
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "Store",
+          "lineNumber": 143
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "store.add_project",
+          "lineNumber": 144
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "make_project",
+          "lineNumber": 144
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "store.add_worktree",
+          "lineNumber": 145
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "make_worktree",
+          "lineNumber": 145
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "store.add_worktree",
+          "lineNumber": 146
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "make_worktree",
+          "lineNumber": 146
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "store.get_worktrees_for_project",
+          "lineNumber": 147
+        },
+        {
+          "caller": "test_get_worktrees_for_project_sorted",
+          "callee": "store.close",
+          "lineNumber": 149
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "Store",
+          "lineNumber": 153
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "store.add_project",
+          "lineNumber": 154
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "make_project",
+          "lineNumber": 154
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "store.add_worktree",
+          "lineNumber": 155
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "make_worktree",
+          "lineNumber": 155
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "store.rename_worktree",
+          "lineNumber": 156
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "store.get_worktree",
+          "lineNumber": 157
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "store.rename_worktree",
+          "lineNumber": 158
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "store.get_worktree",
+          "lineNumber": 159
+        },
+        {
+          "caller": "test_rename_worktree",
+          "callee": "store.close",
+          "lineNumber": 160
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "Store",
+          "lineNumber": 164
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "store.add_project",
+          "lineNumber": 165
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "make_project",
+          "lineNumber": 165
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "store.add_worktree",
+          "lineNumber": 166
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "make_worktree",
+          "lineNumber": 166
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "store.delete_worktree",
+          "lineNumber": 167
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "store.get_worktree",
+          "lineNumber": 168
+        },
+        {
+          "caller": "test_delete_worktree",
+          "callee": "store.close",
+          "lineNumber": 169
+        },
+        {
+          "caller": "test_next_worktree_num_roundtrip",
+          "callee": "Store",
+          "lineNumber": 173
+        },
+        {
+          "caller": "test_next_worktree_num_roundtrip",
+          "callee": "store.add_project",
+          "lineNumber": 174
+        },
+        {
+          "caller": "test_next_worktree_num_roundtrip",
+          "callee": "make_project",
+          "lineNumber": 174
+        },
+        {
+          "caller": "test_next_worktree_num_roundtrip",
+          "callee": "store.get_next_worktree_num",
+          "lineNumber": 175
+        },
+        {
+          "caller": "test_next_worktree_num_roundtrip",
+          "callee": "store.set_next_worktree_num",
+          "lineNumber": 176
+        },
+        {
+          "caller": "test_next_worktree_num_roundtrip",
+          "callee": "store.get_next_worktree_num",
+          "lineNumber": 177
+        },
+        {
+          "caller": "test_next_worktree_num_roundtrip",
+          "callee": "store.close",
+          "lineNumber": 178
+        },
+        {
+          "caller": "test_worktree_wire_shape",
+          "callee": "make_worktree",
+          "lineNumber": 182
+        },
+        {
+          "caller": "test_worktree_wire_shape",
+          "callee": "w.to_wire",
+          "lineNumber": 183
+        },
+        {
+          "caller": "test_delete_missing_worktree_raises",
+          "callee": "Store",
+          "lineNumber": 192
+        },
+        {
+          "caller": "test_delete_missing_worktree_raises",
+          "callee": "pytest.raises",
+          "lineNumber": 193
+        },
+        {
+          "caller": "test_delete_missing_worktree_raises",
+          "callee": "store.delete_worktree",
+          "lineNumber": 194
+        },
+        {
+          "caller": "test_delete_missing_worktree_raises",
+          "callee": "store.close",
+          "lineNumber": 195
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 20,
+        "functionCount": 20,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_timeutil.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 16,
+      "nonEmptyLines": 11,
+      "functions": [
+        {
+          "name": "test_now_iso_is_iso8601_utc_with_z",
+          "startLine": 7,
+          "endLine": 9,
+          "params": []
+        },
+        {
+          "name": "test_now_ms_is_epoch_milliseconds",
+          "startLine": 12,
+          "endLine": 16,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "test_now_iso_is_iso8601_utc_with_z",
+          "line": 7,
+          "isDefault": false
+        },
+        {
+          "name": "test_now_ms_is_epoch_milliseconds",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "test_now_iso_is_iso8601_utc_with_z",
+          "callee": "re.fullmatch",
+          "lineNumber": 8
+        },
+        {
+          "caller": "test_now_iso_is_iso8601_utc_with_z",
+          "callee": "now_iso",
+          "lineNumber": 9
+        },
+        {
+          "caller": "test_now_ms_is_epoch_milliseconds",
+          "callee": "int",
+          "lineNumber": 13
+        },
+        {
+          "caller": "test_now_ms_is_epoch_milliseconds",
+          "callee": "time.time",
+          "lineNumber": 13
+        },
+        {
+          "caller": "test_now_ms_is_epoch_milliseconds",
+          "callee": "now_ms",
+          "lineNumber": 14
+        },
+        {
+          "caller": "test_now_ms_is_epoch_milliseconds",
+          "callee": "int",
+          "lineNumber": 15
+        },
+        {
+          "caller": "test_now_ms_is_epoch_milliseconds",
+          "callee": "time.time",
+          "lineNumber": 15
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_tmux.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 137,
+      "nonEmptyLines": 103,
+      "functions": [
+        {
+          "name": "tmux",
+          "startLine": 20,
+          "endLine": 24,
+          "params": []
+        },
+        {
+          "name": "test_new_session_and_list",
+          "startLine": 27,
+          "endLine": 29,
+          "params": [
+            "tmux"
+          ]
+        },
+        {
+          "name": "test_has_session_true_and_false",
+          "startLine": 32,
+          "endLine": 35,
+          "params": [
+            "tmux"
+          ]
+        },
+        {
+          "name": "test_kill_session_removes_it",
+          "startLine": 38,
+          "endLine": 41,
+          "params": [
+            "tmux"
+          ]
+        },
+        {
+          "name": "test_list_session_names_empty_when_no_server",
+          "startLine": 44,
+          "endLine": 46,
+          "params": []
+        },
+        {
+          "name": "test_list_sessions_empty_when_no_server",
+          "startLine": 49,
+          "endLine": 51,
+          "params": []
+        },
+        {
+          "name": "test_parse_list_sessions_output",
+          "startLine": 54,
+          "endLine": 55,
+          "params": []
+        },
+        {
+          "name": "test_classify_no_server",
+          "startLine": 58,
+          "endLine": 60,
+          "params": []
+        },
+        {
+          "name": "test_classify_uninterpretable",
+          "startLine": 63,
+          "endLine": 64,
+          "params": []
+        },
+        {
+          "name": "test_new_session_passes_cwd_and_env",
+          "startLine": 67,
+          "endLine": 80,
+          "params": [
+            "tmux",
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_list_session_names_none_on_unknown_error",
+          "startLine": 82,
+          "endLine": 90,
+          "params": []
+        },
+        {
+          "name": "_wait_for",
+          "startLine": 93,
+          "endLine": 101,
+          "params": [
+            "tmux",
+            "target",
+            "needle",
+            "timeout"
+          ]
+        },
+        {
+          "name": "test_enter_true_runs_the_command",
+          "startLine": 104,
+          "endLine": 108,
+          "params": [
+            "tmux"
+          ]
+        },
+        {
+          "name": "test_enter_false_types_but_does_not_run",
+          "startLine": 111,
+          "endLine": 116,
+          "params": [
+            "tmux"
+          ]
+        },
+        {
+          "name": "test_paste_buffer_then_enter_runs",
+          "startLine": 118,
+          "endLine": 128,
+          "params": [
+            "tmux"
+          ]
+        },
+        {
+          "name": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "startLine": 131,
+          "endLine": 137,
+          "params": [
+            "tmux"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "tmux",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "test_new_session_and_list",
+          "line": 27,
+          "isDefault": false
+        },
+        {
+          "name": "test_has_session_true_and_false",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "test_kill_session_removes_it",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "test_list_session_names_empty_when_no_server",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "test_list_sessions_empty_when_no_server",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "test_parse_list_sessions_output",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "test_classify_no_server",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "test_classify_uninterpretable",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "test_new_session_passes_cwd_and_env",
+          "line": 67,
+          "isDefault": false
+        },
+        {
+          "name": "test_list_session_names_none_on_unknown_error",
+          "line": 82,
+          "isDefault": false
+        },
+        {
+          "name": "_wait_for",
+          "line": 93,
+          "isDefault": false
+        },
+        {
+          "name": "test_enter_true_runs_the_command",
+          "line": 104,
+          "isDefault": false
+        },
+        {
+          "name": "test_enter_false_types_but_does_not_run",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "test_paste_buffer_then_enter_runs",
+          "line": 118,
+          "isDefault": false
+        },
+        {
+          "name": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "line": 131,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tmux",
+          "callee": "uuid.uuid4",
+          "lineNumber": 21
+        },
+        {
+          "caller": "tmux",
+          "callee": "Tmux.with_socket",
+          "lineNumber": 22
+        },
+        {
+          "caller": "tmux",
+          "callee": "t.kill_server",
+          "lineNumber": 24
+        },
+        {
+          "caller": "test_new_session_and_list",
+          "callee": "tmux.new_session",
+          "lineNumber": 28
+        },
+        {
+          "caller": "test_new_session_and_list",
+          "callee": "NewSessionOptions",
+          "lineNumber": 28
+        },
+        {
+          "caller": "test_new_session_and_list",
+          "callee": "tmux.list_sessions",
+          "lineNumber": 29
+        },
+        {
+          "caller": "test_has_session_true_and_false",
+          "callee": "tmux.new_session",
+          "lineNumber": 33
+        },
+        {
+          "caller": "test_has_session_true_and_false",
+          "callee": "NewSessionOptions",
+          "lineNumber": 33
+        },
+        {
+          "caller": "test_has_session_true_and_false",
+          "callee": "tmux.has_session",
+          "lineNumber": 34
+        },
+        {
+          "caller": "test_has_session_true_and_false",
+          "callee": "tmux.has_session",
+          "lineNumber": 35
+        },
+        {
+          "caller": "test_kill_session_removes_it",
+          "callee": "tmux.new_session",
+          "lineNumber": 39
+        },
+        {
+          "caller": "test_kill_session_removes_it",
+          "callee": "NewSessionOptions",
+          "lineNumber": 39
+        },
+        {
+          "caller": "test_kill_session_removes_it",
+          "callee": "tmux.kill_session",
+          "lineNumber": 40
+        },
+        {
+          "caller": "test_kill_session_removes_it",
+          "callee": "tmux.has_session",
+          "lineNumber": 41
+        },
+        {
+          "caller": "test_list_session_names_empty_when_no_server",
+          "callee": "Tmux.with_socket",
+          "lineNumber": 45
+        },
+        {
+          "caller": "test_list_session_names_empty_when_no_server",
+          "callee": "uuid.uuid4",
+          "lineNumber": 45
+        },
+        {
+          "caller": "test_list_session_names_empty_when_no_server",
+          "callee": "t.list_session_names",
+          "lineNumber": 46
+        },
+        {
+          "caller": "test_list_session_names_empty_when_no_server",
+          "callee": "set",
+          "lineNumber": 46
+        },
+        {
+          "caller": "test_list_sessions_empty_when_no_server",
+          "callee": "Tmux.with_socket",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_list_sessions_empty_when_no_server",
+          "callee": "uuid.uuid4",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_list_sessions_empty_when_no_server",
+          "callee": "t.list_sessions",
+          "lineNumber": 51
+        },
+        {
+          "caller": "test_parse_list_sessions_output",
+          "callee": "parse_list_sessions_output",
+          "lineNumber": 55
+        },
+        {
+          "caller": "test_classify_no_server",
+          "callee": "classify_list_sessions_error",
+          "lineNumber": 59
+        },
+        {
+          "caller": "test_classify_no_server",
+          "callee": "classify_list_sessions_error",
+          "lineNumber": 60
+        },
+        {
+          "caller": "test_classify_uninterpretable",
+          "callee": "classify_list_sessions_error",
+          "lineNumber": 64
+        },
+        {
+          "caller": "test_new_session_passes_cwd_and_env",
+          "callee": "tmux.new_session",
+          "lineNumber": 68
+        },
+        {
+          "caller": "test_new_session_passes_cwd_and_env",
+          "callee": "NewSessionOptions",
+          "lineNumber": 69
+        },
+        {
+          "caller": "test_new_session_passes_cwd_and_env",
+          "callee": "range",
+          "lineNumber": 76
+        },
+        {
+          "caller": "test_new_session_passes_cwd_and_env",
+          "callee": "(tmp_path / \"out.txt\").exists",
+          "lineNumber": 77
+        },
+        {
+          "caller": "test_new_session_passes_cwd_and_env",
+          "callee": "time.sleep",
+          "lineNumber": 79
+        },
+        {
+          "caller": "test_new_session_passes_cwd_and_env",
+          "callee": "(tmp_path / \"out.txt\").read_text",
+          "lineNumber": 80
+        },
+        {
+          "caller": "test_list_session_names_none_on_unknown_error",
+          "callee": "Tmux.with_socket",
+          "lineNumber": 83
+        },
+        {
+          "caller": "fake_run",
+          "callee": "TmuxError",
+          "lineNumber": 86
+        },
+        {
+          "caller": "test_list_session_names_none_on_unknown_error",
+          "callee": "t.list_session_names",
+          "lineNumber": 89
+        },
+        {
+          "caller": "test_list_session_names_none_on_unknown_error",
+          "callee": "t.list_sessions",
+          "lineNumber": 90
+        },
+        {
+          "caller": "_wait_for",
+          "callee": "time.monotonic",
+          "lineNumber": 95
+        },
+        {
+          "caller": "_wait_for",
+          "callee": "time.monotonic",
+          "lineNumber": 96
+        },
+        {
+          "caller": "_wait_for",
+          "callee": "tmux.capture_pane",
+          "lineNumber": 97
+        },
+        {
+          "caller": "_wait_for",
+          "callee": "CapturePaneOptions",
+          "lineNumber": 97
+        },
+        {
+          "caller": "_wait_for",
+          "callee": "time.sleep",
+          "lineNumber": 100
+        },
+        {
+          "caller": "test_enter_true_runs_the_command",
+          "callee": "tmux.new_session",
+          "lineNumber": 105
+        },
+        {
+          "caller": "test_enter_true_runs_the_command",
+          "callee": "NewSessionOptions",
+          "lineNumber": 105
+        },
+        {
+          "caller": "test_enter_true_runs_the_command",
+          "callee": "tmux.send_keys",
+          "lineNumber": 106
+        },
+        {
+          "caller": "test_enter_true_runs_the_command",
+          "callee": "_wait_for",
+          "lineNumber": 107
+        },
+        {
+          "caller": "test_enter_false_types_but_does_not_run",
+          "callee": "tmux.new_session",
+          "lineNumber": 112
+        },
+        {
+          "caller": "test_enter_false_types_but_does_not_run",
+          "callee": "NewSessionOptions",
+          "lineNumber": 112
+        },
+        {
+          "caller": "test_enter_false_types_but_does_not_run",
+          "callee": "tmux.send_keys",
+          "lineNumber": 113
+        },
+        {
+          "caller": "test_enter_false_types_but_does_not_run",
+          "callee": "_wait_for",
+          "lineNumber": 114
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "tmux.new_session",
+          "lineNumber": 119
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "NewSessionOptions",
+          "lineNumber": 119
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "tmux.paste_buffer",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "tmux.send_keys",
+          "lineNumber": 121
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "range",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "tmux.capture_pane",
+          "lineNumber": 124
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "CapturePaneOptions",
+          "lineNumber": 124
+        },
+        {
+          "caller": "test_paste_buffer_then_enter_runs",
+          "callee": "time.sleep",
+          "lineNumber": 127
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "tmux.new_session",
+          "lineNumber": 132
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "NewSessionOptions",
+          "lineNumber": 132
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "uuid.uuid4",
+          "lineNumber": 133
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "pytest.raises",
+          "lineNumber": 134
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "tmux.paste_buffer",
+          "lineNumber": 135
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "list",
+          "lineNumber": 136
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "Path(tempfile.gettempdir()).glob",
+          "lineNumber": 136
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "Path",
+          "lineNumber": 136
+        },
+        {
+          "caller": "test_paste_buffer_cleans_up_temp_file_on_failure",
+          "callee": "tempfile.gettempdir",
+          "lineNumber": 136
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 16,
+        "functionCount": 16,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_version.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 10,
+      "nonEmptyLines": 7,
+      "functions": [
+        {
+          "name": "test_version_flag_prints_version_and_exits_zero",
+          "startLine": 7,
+          "endLine": 10,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "test_version_flag_prints_version_and_exits_zero",
+          "line": 7,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "test_version_flag_prints_version_and_exits_zero",
+          "callee": "CliRunner().invoke",
+          "lineNumber": 8
+        },
+        {
+          "caller": "test_version_flag_prints_version_and_exits_zero",
+          "callee": "CliRunner",
+          "lineNumber": 8
+        },
+        {
+          "caller": "test_version_flag_prints_version_and_exits_zero",
+          "callee": "result.output.strip",
+          "lineNumber": 10
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_worktree_cli.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 134,
+      "nonEmptyLines": 104,
+      "functions": [
+        {
+          "name": "_setup",
+          "startLine": 13,
+          "endLine": 33,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_create_prints_id_last",
+          "startLine": 36,
+          "endLine": 40,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_create_unknown_project_exit_2",
+          "startLine": 43,
+          "endLine": 46,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_create_non_git_project_exit_3",
+          "startLine": 49,
+          "endLine": 63,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_rm_then_create_does_not_reuse_id",
+          "startLine": 66,
+          "endLine": 75,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_ls_lists_worktrees",
+          "startLine": 78,
+          "endLine": 84,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_info_shows_fields",
+          "startLine": 87,
+          "endLine": 93,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_rename",
+          "startLine": 96,
+          "endLine": 102,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_done",
+          "startLine": 105,
+          "endLine": 110,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_ls_json_is_a_single_json_value",
+          "startLine": 112,
+          "endLine": 116,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_rm_purge_removes_files",
+          "startLine": 119,
+          "endLine": 126,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_rm_unknown_worktree_exit_2_without_prompting",
+          "startLine": 131,
+          "endLine": 134,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "_setup",
+          "line": 13,
+          "isDefault": false
+        },
+        {
+          "name": "test_create_prints_id_last",
+          "line": 36,
+          "isDefault": false
+        },
+        {
+          "name": "test_create_unknown_project_exit_2",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "test_create_non_git_project_exit_3",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "test_rm_then_create_does_not_reuse_id",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "test_ls_lists_worktrees",
+          "line": 78,
+          "isDefault": false
+        },
+        {
+          "name": "test_info_shows_fields",
+          "line": 87,
+          "isDefault": false
+        },
+        {
+          "name": "test_rename",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "test_done",
+          "line": 105,
+          "isDefault": false
+        },
+        {
+          "name": "test_ls_json_is_a_single_json_value",
+          "line": 112,
+          "isDefault": false
+        },
+        {
+          "name": "test_rm_purge_removes_files",
+          "line": 119,
+          "isDefault": false
+        },
+        {
+          "name": "test_rm_unknown_worktree_exit_2_without_prompting",
+          "line": 131,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_setup",
+          "callee": "monkeypatch.setenv",
+          "lineNumber": 14
+        },
+        {
+          "caller": "_setup",
+          "callee": "str",
+          "lineNumber": 14
+        },
+        {
+          "caller": "_setup",
+          "callee": "repo.mkdir",
+          "lineNumber": 16
+        },
+        {
+          "caller": "_setup",
+          "callee": "subprocess.run",
+          "lineNumber": 17
+        },
+        {
+          "caller": "_setup",
+          "callee": "subprocess.run",
+          "lineNumber": 18
+        },
+        {
+          "caller": "_setup",
+          "callee": "Store",
+          "lineNumber": 24
+        },
+        {
+          "caller": "_setup",
+          "callee": "store.add_project",
+          "lineNumber": 25
+        },
+        {
+          "caller": "_setup",
+          "callee": "Project",
+          "lineNumber": 26
+        },
+        {
+          "caller": "_setup",
+          "callee": "str",
+          "lineNumber": 27
+        },
+        {
+          "caller": "_setup",
+          "callee": "store.close",
+          "lineNumber": 32
+        },
+        {
+          "caller": "test_create_prints_id_last",
+          "callee": "_setup",
+          "lineNumber": 37
+        },
+        {
+          "caller": "test_create_prints_id_last",
+          "callee": "runner.invoke",
+          "lineNumber": 38
+        },
+        {
+          "caller": "test_create_prints_id_last",
+          "callee": "result.stdout.strip().splitlines",
+          "lineNumber": 40
+        },
+        {
+          "caller": "test_create_prints_id_last",
+          "callee": "result.stdout.strip",
+          "lineNumber": 40
+        },
+        {
+          "caller": "test_create_unknown_project_exit_2",
+          "callee": "_setup",
+          "lineNumber": 44
+        },
+        {
+          "caller": "test_create_unknown_project_exit_2",
+          "callee": "runner.invoke",
+          "lineNumber": 45
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "monkeypatch.setenv",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "str",
+          "lineNumber": 50
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "d.mkdir",
+          "lineNumber": 52
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "Store",
+          "lineNumber": 53
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "store.add_project",
+          "lineNumber": 54
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "Project",
+          "lineNumber": 55
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "str",
+          "lineNumber": 56
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "store.close",
+          "lineNumber": 61
+        },
+        {
+          "caller": "test_create_non_git_project_exit_3",
+          "callee": "runner.invoke",
+          "lineNumber": 62
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "_setup",
+          "lineNumber": 67
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "runner.invoke",
+          "lineNumber": 68
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "first.stdout.strip().splitlines",
+          "lineNumber": 69
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "first.stdout.strip",
+          "lineNumber": 69
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "runner.invoke",
+          "lineNumber": 71
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "runner.invoke",
+          "lineNumber": 74
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "second.stdout.strip().splitlines",
+          "lineNumber": 75
+        },
+        {
+          "caller": "test_rm_then_create_does_not_reuse_id",
+          "callee": "second.stdout.strip",
+          "lineNumber": 75
+        },
+        {
+          "caller": "test_ls_lists_worktrees",
+          "callee": "_setup",
+          "lineNumber": 79
+        },
+        {
+          "caller": "test_ls_lists_worktrees",
+          "callee": "runner.invoke",
+          "lineNumber": 80
+        },
+        {
+          "caller": "test_ls_lists_worktrees",
+          "callee": "runner.invoke",
+          "lineNumber": 81
+        },
+        {
+          "caller": "test_info_shows_fields",
+          "callee": "_setup",
+          "lineNumber": 88
+        },
+        {
+          "caller": "test_info_shows_fields",
+          "callee": "runner.invoke",
+          "lineNumber": 89
+        },
+        {
+          "caller": "test_info_shows_fields",
+          "callee": "runner.invoke",
+          "lineNumber": 90
+        },
+        {
+          "caller": "test_rename",
+          "callee": "_setup",
+          "lineNumber": 97
+        },
+        {
+          "caller": "test_rename",
+          "callee": "runner.invoke",
+          "lineNumber": 98
+        },
+        {
+          "caller": "test_rename",
+          "callee": "runner.invoke",
+          "lineNumber": 99
+        },
+        {
+          "caller": "test_rename",
+          "callee": "runner.invoke",
+          "lineNumber": 101
+        },
+        {
+          "caller": "test_done",
+          "callee": "_setup",
+          "lineNumber": 106
+        },
+        {
+          "caller": "test_done",
+          "callee": "runner.invoke",
+          "lineNumber": 107
+        },
+        {
+          "caller": "test_done",
+          "callee": "runner.invoke",
+          "lineNumber": 108
+        },
+        {
+          "caller": "test_ls_json_is_a_single_json_value",
+          "callee": "_setup",
+          "lineNumber": 113
+        },
+        {
+          "caller": "test_ls_json_is_a_single_json_value",
+          "callee": "runner.invoke",
+          "lineNumber": 114
+        },
+        {
+          "caller": "test_ls_json_is_a_single_json_value",
+          "callee": "runner.invoke",
+          "lineNumber": 115
+        },
+        {
+          "caller": "test_ls_json_is_a_single_json_value",
+          "callee": "json.loads",
+          "lineNumber": 116
+        },
+        {
+          "caller": "test_rm_purge_removes_files",
+          "callee": "_setup",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_rm_purge_removes_files",
+          "callee": "runner.invoke",
+          "lineNumber": 121
+        },
+        {
+          "caller": "test_rm_purge_removes_files",
+          "callee": "wt_dir.exists",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_rm_purge_removes_files",
+          "callee": "runner.invoke",
+          "lineNumber": 124
+        },
+        {
+          "caller": "test_rm_purge_removes_files",
+          "callee": "wt_dir.exists",
+          "lineNumber": 126
+        },
+        {
+          "caller": "test_rm_unknown_worktree_exit_2_without_prompting",
+          "callee": "_setup",
+          "lineNumber": 132
+        },
+        {
+          "caller": "test_rm_unknown_worktree_exit_2_without_prompting",
+          "callee": "runner.invoke",
+          "lineNumber": 133
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 12,
+        "functionCount": 12,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "tests/test_worktree_service.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 185,
+      "nonEmptyLines": 142,
+      "functions": [
+        {
+          "name": "_init_repo_with_commit",
+          "startLine": 18,
+          "endLine": 25,
+          "params": [
+            "path",
+            "branch"
+          ]
+        },
+        {
+          "name": "_make_project",
+          "startLine": 28,
+          "endLine": 35,
+          "params": [
+            "**overrides"
+          ]
+        },
+        {
+          "name": "test_reserve_basic",
+          "startLine": 38,
+          "endLine": 39,
+          "params": []
+        },
+        {
+          "name": "test_reserve_skips_existing_ids",
+          "startLine": 42,
+          "endLine": 43,
+          "params": []
+        },
+        {
+          "name": "test_reserve_skips_stray_dir",
+          "startLine": 46,
+          "endLine": 47,
+          "params": []
+        },
+        {
+          "name": "test_reserve_seeds_from_max_when_no_counter",
+          "startLine": 50,
+          "endLine": 51,
+          "params": []
+        },
+        {
+          "name": "test_resolve_branch_from_prompt",
+          "startLine": 54,
+          "endLine": 60,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_resolve_branch_falls_back_to_wip",
+          "startLine": 63,
+          "endLine": 69,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_resolve_branch_suffixes_on_collision",
+          "startLine": 72,
+          "endLine": 78,
+          "params": [
+            "tmp_path"
+          ]
+        },
+        {
+          "name": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "startLine": 81,
+          "endLine": 97,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_create_worktree_record_increments_id",
+          "startLine": 100,
+          "endLine": 115,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_failed_create_wastes_id_never_reuses_it",
+          "startLine": 117,
+          "endLine": 140,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "_store_with_worktree",
+          "startLine": 142,
+          "endLine": 151,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_remove_without_purge_keeps_files",
+          "startLine": 154,
+          "endLine": 159,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_remove_with_purge_deletes_files",
+          "startLine": 162,
+          "endLine": 167,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_failed_purge_keeps_the_row",
+          "startLine": 170,
+          "endLine": 180,
+          "params": [
+            "tmp_path",
+            "monkeypatch"
+          ]
+        },
+        {
+          "name": "test_normalize_worktree_name",
+          "startLine": 182,
+          "endLine": 185,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_init_repo_with_commit",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "_make_project",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "test_reserve_basic",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "test_reserve_skips_existing_ids",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "test_reserve_skips_stray_dir",
+          "line": 46,
+          "isDefault": false
+        },
+        {
+          "name": "test_reserve_seeds_from_max_when_no_counter",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "test_resolve_branch_from_prompt",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "test_resolve_branch_falls_back_to_wip",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "test_resolve_branch_suffixes_on_collision",
+          "line": 72,
+          "isDefault": false
+        },
+        {
+          "name": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "test_create_worktree_record_increments_id",
+          "line": 100,
+          "isDefault": false
+        },
+        {
+          "name": "test_failed_create_wastes_id_never_reuses_it",
+          "line": 117,
+          "isDefault": false
+        },
+        {
+          "name": "_store_with_worktree",
+          "line": 142,
+          "isDefault": false
+        },
+        {
+          "name": "test_remove_without_purge_keeps_files",
+          "line": 154,
+          "isDefault": false
+        },
+        {
+          "name": "test_remove_with_purge_deletes_files",
+          "line": 162,
+          "isDefault": false
+        },
+        {
+          "name": "test_failed_purge_keeps_the_row",
+          "line": 170,
+          "isDefault": false
+        },
+        {
+          "name": "test_normalize_worktree_name",
+          "line": 182,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_init_repo_with_commit",
+          "callee": "subprocess.run",
+          "lineNumber": 19
+        },
+        {
+          "caller": "_init_repo_with_commit",
+          "callee": "subprocess.run",
+          "lineNumber": 20
+        },
+        {
+          "caller": "_make_project",
+          "callee": "dict",
+          "lineNumber": 29
+        },
+        {
+          "caller": "_make_project",
+          "callee": "defaults.update",
+          "lineNumber": 34
+        },
+        {
+          "caller": "_make_project",
+          "callee": "Project",
+          "lineNumber": 35
+        },
+        {
+          "caller": "test_reserve_basic",
+          "callee": "reserve_next_worktree_num",
+          "lineNumber": 39
+        },
+        {
+          "caller": "test_reserve_skips_existing_ids",
+          "callee": "reserve_next_worktree_num",
+          "lineNumber": 43
+        },
+        {
+          "caller": "test_reserve_skips_stray_dir",
+          "callee": "reserve_next_worktree_num",
+          "lineNumber": 47
+        },
+        {
+          "caller": "test_reserve_seeds_from_max_when_no_counter",
+          "callee": "reserve_next_worktree_num",
+          "lineNumber": 51
+        },
+        {
+          "caller": "test_resolve_branch_from_prompt",
+          "callee": "repo.mkdir",
+          "lineNumber": 56
+        },
+        {
+          "caller": "test_resolve_branch_from_prompt",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 57
+        },
+        {
+          "caller": "test_resolve_branch_from_prompt",
+          "callee": "resolve_branch_for_create",
+          "lineNumber": 58
+        },
+        {
+          "caller": "test_resolve_branch_from_prompt",
+          "callee": "str",
+          "lineNumber": 58
+        },
+        {
+          "caller": "test_resolve_branch_falls_back_to_wip",
+          "callee": "repo.mkdir",
+          "lineNumber": 65
+        },
+        {
+          "caller": "test_resolve_branch_falls_back_to_wip",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 66
+        },
+        {
+          "caller": "test_resolve_branch_falls_back_to_wip",
+          "callee": "resolve_branch_for_create",
+          "lineNumber": 67
+        },
+        {
+          "caller": "test_resolve_branch_falls_back_to_wip",
+          "callee": "str",
+          "lineNumber": 67
+        },
+        {
+          "caller": "test_resolve_branch_suffixes_on_collision",
+          "callee": "repo.mkdir",
+          "lineNumber": 74
+        },
+        {
+          "caller": "test_resolve_branch_suffixes_on_collision",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 75
+        },
+        {
+          "caller": "test_resolve_branch_suffixes_on_collision",
+          "callee": "subprocess.run",
+          "lineNumber": 76
+        },
+        {
+          "caller": "test_resolve_branch_suffixes_on_collision",
+          "callee": "str",
+          "lineNumber": 76
+        },
+        {
+          "caller": "test_resolve_branch_suffixes_on_collision",
+          "callee": "resolve_branch_for_create",
+          "lineNumber": 77
+        },
+        {
+          "caller": "test_resolve_branch_suffixes_on_collision",
+          "callee": "str",
+          "lineNumber": 77
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "repo.mkdir",
+          "lineNumber": 83
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 84
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "monkeypatch.setenv",
+          "lineNumber": 85
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "str",
+          "lineNumber": 85
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "Store",
+          "lineNumber": 86
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "store.add_project",
+          "lineNumber": 87
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "_make_project",
+          "lineNumber": 87
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "str",
+          "lineNumber": 87
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "store.get_project",
+          "lineNumber": 88
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "create_worktree_record",
+          "lineNumber": 90
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "store.get_worktree",
+          "lineNumber": 94
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "store.get_next_worktree_num",
+          "lineNumber": 95
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "(tmp_path / \"data\" / \"projects\" / \"my-app\" / \"worktrees\" / \"ma-1\").exists",
+          "lineNumber": 96
+        },
+        {
+          "caller": "test_create_worktree_record_derives_branch_and_reserves_id",
+          "callee": "store.close",
+          "lineNumber": 97
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "repo.mkdir",
+          "lineNumber": 102
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 103
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "monkeypatch.setenv",
+          "lineNumber": 104
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "str",
+          "lineNumber": 104
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "Store",
+          "lineNumber": 105
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "store.add_project",
+          "lineNumber": 106
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "_make_project",
+          "lineNumber": 106
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "str",
+          "lineNumber": 106
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "store.get_project",
+          "lineNumber": 107
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "create_worktree_record",
+          "lineNumber": 109
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "create_worktree_record",
+          "lineNumber": 110
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "store.get_next_worktree_num",
+          "lineNumber": 114
+        },
+        {
+          "caller": "test_create_worktree_record_increments_id",
+          "callee": "store.close",
+          "lineNumber": 115
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "repo.mkdir",
+          "lineNumber": 119
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 120
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "monkeypatch.setenv",
+          "lineNumber": 121
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "str",
+          "lineNumber": 121
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "Store",
+          "lineNumber": 122
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "store.add_project",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "_make_project",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "str",
+          "lineNumber": 123
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "store.get_project",
+          "lineNumber": 124
+        },
+        {
+          "caller": "boom",
+          "callee": "RuntimeError",
+          "lineNumber": 128
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "monkeypatch.setattr",
+          "lineNumber": 129
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "pytest.raises",
+          "lineNumber": 131
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "create_worktree_record",
+          "lineNumber": 132
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "store.get_worktrees_for_project",
+          "lineNumber": 134
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "store.get_next_worktree_num",
+          "lineNumber": 135
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "monkeypatch.setattr",
+          "lineNumber": 137
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "create_worktree_record",
+          "lineNumber": 138
+        },
+        {
+          "caller": "test_failed_create_wastes_id_never_reuses_it",
+          "callee": "store.close",
+          "lineNumber": 140
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "repo.mkdir",
+          "lineNumber": 144
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "_init_repo_with_commit",
+          "lineNumber": 145
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "monkeypatch.setenv",
+          "lineNumber": 146
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "str",
+          "lineNumber": 146
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "Store",
+          "lineNumber": 147
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "store.add_project",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "_make_project",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "str",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "store.get_project",
+          "lineNumber": 149
+        },
+        {
+          "caller": "_store_with_worktree",
+          "callee": "create_worktree_record",
+          "lineNumber": 150
+        },
+        {
+          "caller": "test_remove_without_purge_keeps_files",
+          "callee": "_store_with_worktree",
+          "lineNumber": 155
+        },
+        {
+          "caller": "test_remove_without_purge_keeps_files",
+          "callee": "remove_worktree_record",
+          "lineNumber": 156
+        },
+        {
+          "caller": "test_remove_without_purge_keeps_files",
+          "callee": "store.get_worktree",
+          "lineNumber": 157
+        },
+        {
+          "caller": "test_remove_without_purge_keeps_files",
+          "callee": "worktree_path(\"my-app\", wt.id).exists",
+          "lineNumber": 158
+        },
+        {
+          "caller": "test_remove_without_purge_keeps_files",
+          "callee": "worktree_path",
+          "lineNumber": 158
+        },
+        {
+          "caller": "test_remove_without_purge_keeps_files",
+          "callee": "store.close",
+          "lineNumber": 159
+        },
+        {
+          "caller": "test_remove_with_purge_deletes_files",
+          "callee": "_store_with_worktree",
+          "lineNumber": 163
+        },
+        {
+          "caller": "test_remove_with_purge_deletes_files",
+          "callee": "remove_worktree_record",
+          "lineNumber": 164
+        },
+        {
+          "caller": "test_remove_with_purge_deletes_files",
+          "callee": "store.get_worktree",
+          "lineNumber": 165
+        },
+        {
+          "caller": "test_remove_with_purge_deletes_files",
+          "callee": "worktree_path(\"my-app\", wt.id).exists",
+          "lineNumber": 166
+        },
+        {
+          "caller": "test_remove_with_purge_deletes_files",
+          "callee": "worktree_path",
+          "lineNumber": 166
+        },
+        {
+          "caller": "test_remove_with_purge_deletes_files",
+          "callee": "store.close",
+          "lineNumber": 167
+        },
+        {
+          "caller": "test_failed_purge_keeps_the_row",
+          "callee": "_store_with_worktree",
+          "lineNumber": 171
+        },
+        {
+          "caller": "boom",
+          "callee": "RuntimeError",
+          "lineNumber": 174
+        },
+        {
+          "caller": "test_failed_purge_keeps_the_row",
+          "callee": "monkeypatch.setattr",
+          "lineNumber": 176
+        },
+        {
+          "caller": "test_failed_purge_keeps_the_row",
+          "callee": "pytest.raises",
+          "lineNumber": 177
+        },
+        {
+          "caller": "test_failed_purge_keeps_the_row",
+          "callee": "remove_worktree_record",
+          "lineNumber": 178
+        },
+        {
+          "caller": "test_failed_purge_keeps_the_row",
+          "callee": "store.get_worktree",
+          "lineNumber": 179
+        },
+        {
+          "caller": "test_failed_purge_keeps_the_row",
+          "callee": "store.close",
+          "lineNumber": 180
+        },
+        {
+          "caller": "test_normalize_worktree_name",
+          "callee": "normalize_worktree_name",
+          "lineNumber": 183
+        },
+        {
+          "caller": "test_normalize_worktree_name",
+          "callee": "normalize_worktree_name",
+          "lineNumber": 184
+        },
+        {
+          "caller": "test_normalize_worktree_name",
+          "callee": "normalize_worktree_name",
+          "lineNumber": 185
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 17,
+        "functionCount": 17,
+        "classCount": 0
+      }
+    }
+  ]
+}

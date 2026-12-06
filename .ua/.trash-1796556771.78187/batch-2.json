@@ -1,0 +1,65 @@
+{
+  "nodes": [
+    {
+      "id": "document:src/orqa.egg-info/SOURCES.txt",
+      "type": "document",
+      "name": "SOURCES.txt",
+      "filePath": "src/orqa.egg-info/SOURCES.txt",
+      "summary": "src/orqa.egg-info/SOURCES.txt (docs).",
+      "tags": [
+        "txt",
+        "docs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:src/orqa.egg-info/dependency_links.txt",
+      "type": "document",
+      "name": "dependency_links.txt",
+      "filePath": "src/orqa.egg-info/dependency_links.txt",
+      "summary": "src/orqa.egg-info/dependency_links.txt (docs).",
+      "tags": [
+        "txt",
+        "docs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:src/orqa.egg-info/entry_points.txt",
+      "type": "document",
+      "name": "entry_points.txt",
+      "filePath": "src/orqa.egg-info/entry_points.txt",
+      "summary": "src/orqa.egg-info/entry_points.txt (docs).",
+      "tags": [
+        "txt",
+        "docs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:src/orqa.egg-info/requires.txt",
+      "type": "document",
+      "name": "requires.txt",
+      "filePath": "src/orqa.egg-info/requires.txt",
+      "summary": "src/orqa.egg-info/requires.txt (docs).",
+      "tags": [
+        "txt",
+        "docs"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:src/orqa.egg-info/top_level.txt",
+      "type": "document",
+      "name": "top_level.txt",
+      "filePath": "src/orqa.egg-info/top_level.txt",
+      "summary": "src/orqa.egg-info/top_level.txt (docs).",
+      "tags": [
+        "txt",
+        "docs"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": []
+}

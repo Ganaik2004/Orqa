@@ -1,0 +1,738 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "louvain",
+  "totalFiles": 53,
+  "totalBatches": 4,
+  "exportsByPath": {
+    ".gitattributes": [],
+    "src/agents/__init__.py": [],
+    "src/agents/command_code.py": [
+      "CommandCodePlugin"
+    ],
+    "src/agents/plugin.py": [
+      "PromptDelivery",
+      "ReadySignal",
+      "LaunchConfig",
+      "ComposePromptResult",
+      "ComposePromptInput",
+      "AgentPlugin"
+    ],
+    "src/orqa.egg-info/PKG-INFO": [],
+    "src/orqa/__init__.py": [],
+    "src/orqa/__main__.py": [
+      "main_callback",
+      "main"
+    ],
+    "src/orqa/cli/__init__.py": [],
+    "src/orqa/cli/confirm.py": [
+      "confirm_by_typing_name"
+    ],
+    "src/orqa/cli/output.py": [
+      "print_json",
+      "format_table",
+      "print_table",
+      "die",
+      "success",
+      "warn"
+    ],
+    "src/orqa/cli/project.py": [
+      "_resolve_path",
+      "_sorted_projects",
+      "add",
+      "ls",
+      "info",
+      "rm",
+      "_add_project"
+    ],
+    "src/orqa/cli/worktree.py": [
+      "_resolve_prompt",
+      "_worktree_or_die",
+      "create",
+      "ls",
+      "info",
+      "rm",
+      "rename",
+      "done"
+    ],
+    "src/orqa/errors.py": [
+      "ExitCode",
+      "CliError",
+      "NotFoundError",
+      "ConflictError"
+    ],
+    "src/orqa/git_utils/__init__.py": [],
+    "src/orqa/git_utils/branch_validator.py": [
+      "ValidationResult",
+      "_valid_chars",
+      "validate_branch",
+      "branch_exists_in_repo"
+    ],
+    "src/orqa/git_utils/naming.py": [
+      "scrub",
+      "_is_sentence_punct",
+      "collect_emphasized",
+      "is_structural_junk",
+      "slugify_prompt",
+      "slugify_prompt_with"
+    ],
+    "src/orqa/git_utils/prefix.py": [
+      "PrefixError",
+      "generate_project_prefix",
+      "make_unique_prefix"
+    ],
+    "src/orqa/git_utils/repo.py": [
+      "GitError",
+      "_run_git",
+      "_run_git_checked",
+      "is_git_repo",
+      "detect_default_branch",
+      "branch_exists",
+      "rev_parse",
+      "worktree_add",
+      "worktree_remove"
+    ],
+    "src/orqa/git_utils/slugify.py": [
+      "slugify",
+      "is_safe_project_id"
+    ],
+    "src/orqa/git_utils/worktree_service.py": [
+      "_num_of",
+      "reserve_next_worktree_num",
+      "resolve_branch_for_create",
+      "worktree_path",
+      "create_worktree_record",
+      "remove_worktree_record",
+      "normalize_worktree_name"
+    ],
+    "src/orqa/proc/__init__.py": [],
+    "src/orqa/proc/tmux.py": [
+      "CapturePaneOptions",
+      "TmuxError",
+      "ListErrorClass",
+      "parse_list_sessions_output",
+      "classify_list_sessions_error",
+      "NewSessionOptions",
+      "Tmux"
+    ],
+    "src/orqa/session_id.py": [
+      "generate_session_id",
+      "tmux_name_for_session"
+    ],
+    "src/orqa/store/__init__.py": [],
+    "src/orqa/store/schema.py": [
+      "add_column_if_missing",
+      "ensure_schema"
+    ],
+    "src/orqa/store/store.py": [
+      "_parse_session_type",
+      "_parse_lifecycle_state",
+      "_parse_name_source",
+      "_parse_channel",
+      "data_home",
+      "ensure_data_dir",
+      "Store"
+    ],
+    "src/orqa/timeutil.py": [
+      "now_ms",
+      "now_iso"
+    ],
+    "src/orqa/types.py": [
+      "_to_camel",
+      "Project",
+      "Worktree",
+      "LifecycleState",
+      "SessionType",
+      "SessionNameSource",
+      "Channel",
+      "Session"
+    ],
+    "tests/test_branch_validator.py": [
+      "test_accepts_valid_names",
+      "test_rejects_empty_and_whitespace",
+      "test_rejects_too_long",
+      "test_rejects_double_dot",
+      "test_rejects_invalid_first_char_and_space",
+      "test_branch_exists_in_repo"
+    ],
+    "tests/test_git_utils.py": [
+      "_init_repo_with_commit",
+      "test_rev_parse_returns_sha",
+      "test_rev_parse_unknown_ref_raises",
+      "test_branch_exists",
+      "test_worktree_add_creates_checkout_and_branch",
+      "test_worktree_remove_deletes_checkout",
+      "test_slugify_basic",
+      "test_slugify_collapses_runs_and_dots",
+      "test_slugify_all_special_falls_back",
+      "test_slugify_preserves_internal_dots",
+      "test_slugify_truncates_at_64",
+      "test_is_safe_project_id",
+      "test_generate_prefix_single_word",
+      "test_generate_prefix_kebab_initials",
+      "test_generate_prefix_short_id",
+      "test_generate_prefix_camelcase",
+      "test_make_unique_prefix_appends_suffix",
+      "test_make_unique_prefix_exhausts",
+      "test_is_git_repo",
+      "test_detect_default_branch"
+    ],
+    "tests/test_naming.py": [
+      "test_scrub_removes_fenced_code_block",
+      "test_scrub_removes_inline_code",
+      "test_scrub_removes_urls",
+      "test_scrub_removes_path_shaped_tokens",
+      "test_scrub_removes_filename_shaped_tokens",
+      "test_scrub_expands_nt_contraction",
+      "test_scrub_strips_possessive_suffix",
+      "test_slugify_prompt_basic",
+      "test_slugify_prompt_drops_stopwords",
+      "test_slugify_prompt_all_stopwords_is_empty",
+      "test_slugify_prompt_with_limits_words"
+    ],
+    "tests/test_project_cli.py": [
+      "_invoke",
+      "_add",
+      "test_add_non_git_accepted",
+      "test_add_duplicate_id_exit_3",
+      "test_add_duplicate_path_exit_3",
+      "test_add_explicit_prefix",
+      "test_add_invalid_prefix_exit_1",
+      "test_add_duplicate_prefix_exit_3",
+      "test_ls_lists_projects",
+      "test_ls_json_returns_array",
+      "test_info_shows_fields",
+      "test_info_json_returns_object",
+      "test_info_unknown_exit_2",
+      "test_rm_confirms_and_removes",
+      "test_rm_wrong_confirmation_exit_1",
+      "test_rm_unknown_exit_2"
+    ],
+    "tests/test_session_id.py": [
+      "test_generate_session_id_agent_format",
+      "test_generate_session_id_terminal_kind",
+      "test_generate_session_id_hex_is_lowercase",
+      "test_generate_session_id_unique",
+      "test_tmux_name_for_session_prefix",
+      "test_generate_session_id_rejects_unknown_kind"
+    ],
+    "tests/test_session_store.py": [
+      "_insert_project",
+      "_insert_worktree",
+      "_session",
+      "test_add_and_get_session_roundtrip",
+      "test_add_session_duplicate_conflicts",
+      "test_get_sessions_for_worktree_filters_and_orders",
+      "test_get_sessions_for_project",
+      "test_update_session_state_returns_true_and_updates",
+      "test_update_session_state_missing_returns_false",
+      "test_rename_session_sets_name_and_source",
+      "test_delete_session_removes_it",
+      "test_delete_session_missing_raises",
+      "test_row_mapping_roundtrips_enums",
+      "test_row_mapping_unknown_state_defaults_to_idle",
+      "test_get_sessions_for_project_filters_by_project",
+      "test_roundtrip_booleans_and_nulls",
+      "test_update_state_stores_reason",
+      "test_unknown_channel_reads_as_none",
+      "test_rename_without_source_clears_it"
+    ],
+    "tests/test_sessions.py": [
+      "_columns",
+      "_insert_project",
+      "test_sessions_table_has_core_columns",
+      "test_is_main_requires_worktree",
+      "test_type_check_rejects_bogus_value",
+      "test_session_to_wire_uses_camel_keys_and_snake_values",
+      "test_session_wire_is_json_serializable",
+      "test_bogus_type_fails_on_the_check",
+      "test_unknown_project_is_rejected",
+      "test_deleting_project_deletes_its_sessions",
+      "test_wire_values_are_plain_str_not_enum"
+    ],
+    "tests/test_store.py": [
+      "make_project",
+      "test_add_and_get",
+      "test_add_duplicate_conflicts",
+      "test_get_unknown_is_none",
+      "test_delete",
+      "test_delete_unknown_raises",
+      "test_pragmas",
+      "test_wire_omits_none_default_branch",
+      "test_worktree_and_ordered_list_tables_exist",
+      "test_worktree_fk_cascade",
+      "test_add_column_if_missing_idempotent",
+      "make_worktree",
+      "test_add_and_get_worktree",
+      "test_add_duplicate_worktree_conflicts",
+      "test_get_worktrees_for_project_sorted",
+      "test_rename_worktree",
+      "test_delete_worktree",
+      "test_next_worktree_num_roundtrip",
+      "test_worktree_wire_shape",
+      "test_delete_missing_worktree_raises"
+    ],
+    "tests/test_timeutil.py": [
+      "test_now_iso_is_iso8601_utc_with_z",
+      "test_now_ms_is_epoch_milliseconds"
+    ],
+    "tests/test_tmux.py": [
+      "tmux",
+      "test_new_session_and_list",
+      "test_has_session_true_and_false",
+      "test_kill_session_removes_it",
+      "test_list_session_names_empty_when_no_server",
+      "test_list_sessions_empty_when_no_server",
+      "test_parse_list_sessions_output",
+      "test_classify_no_server",
+      "test_classify_uninterpretable",
+      "test_new_session_passes_cwd_and_env",
+      "test_list_session_names_none_on_unknown_error",
+      "_wait_for",
+      "test_enter_true_runs_the_command",
+      "test_enter_false_types_but_does_not_run",
+      "test_paste_buffer_then_enter_runs",
+      "test_paste_buffer_cleans_up_temp_file_on_failure"
+    ],
+    "tests/test_version.py": [
+      "test_version_flag_prints_version_and_exits_zero"
+    ],
+    "tests/test_worktree_cli.py": [
+      "_setup",
+      "test_create_prints_id_last",
+      "test_create_unknown_project_exit_2",
+      "test_create_non_git_project_exit_3",
+      "test_rm_then_create_does_not_reuse_id",
+      "test_ls_lists_worktrees",
+      "test_info_shows_fields",
+      "test_rename",
+      "test_done",
+      "test_ls_json_is_a_single_json_value",
+      "test_rm_purge_removes_files",
+      "test_rm_unknown_worktree_exit_2_without_prompting"
+    ],
+    "tests/test_worktree_service.py": [
+      "_init_repo_with_commit",
+      "_make_project",
+      "test_reserve_basic",
+      "test_reserve_skips_existing_ids",
+      "test_reserve_skips_stray_dir",
+      "test_reserve_seeds_from_max_when_no_counter",
+      "test_resolve_branch_from_prompt",
+      "test_resolve_branch_falls_back_to_wip",
+      "test_resolve_branch_suffixes_on_collision",
+      "test_create_worktree_record_derives_branch_and_reserves_id",
+      "test_create_worktree_record_increments_id",
+      "test_failed_create_wastes_id_never_reuses_it",
+      "_store_with_worktree",
+      "test_remove_without_purge_keeps_files",
+      "test_remove_with_purge_deletes_files",
+      "test_failed_purge_keeps_the_row",
+      "test_normalize_worktree_name"
+    ]
+  },
+  "batches": [
+    {
+      "batchIndex": 1,
+      "files": [
+        {
+          "path": "Jenkinsfile",
+          "language": "jenkinsfile",
+          "sizeLines": 120,
+          "fileCategory": "infra"
+        },
+        {
+          "path": "LEARNING.md",
+          "language": "markdown",
+          "sizeLines": 49,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "Plan.md",
+          "language": "markdown",
+          "sizeLines": 466,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "constraints.txt",
+          "language": "txt",
+          "sizeLines": 21,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "pyproject.toml",
+          "language": "toml",
+          "sizeLines": 38,
+          "fileCategory": "config"
+        }
+      ],
+      "batchImportData": {
+        "Jenkinsfile": [],
+        "LEARNING.md": [],
+        "Plan.md": [],
+        "constraints.txt": [],
+        "pyproject.toml": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 2,
+      "files": [
+        {
+          "path": "src/orqa.egg-info/SOURCES.txt",
+          "language": "txt",
+          "sizeLines": 40,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "src/orqa.egg-info/dependency_links.txt",
+          "language": "txt",
+          "sizeLines": 1,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "src/orqa.egg-info/entry_points.txt",
+          "language": "txt",
+          "sizeLines": 2,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "src/orqa.egg-info/requires.txt",
+          "language": "txt",
+          "sizeLines": 8,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "src/orqa.egg-info/top_level.txt",
+          "language": "txt",
+          "sizeLines": 1,
+          "fileCategory": "docs"
+        }
+      ],
+      "batchImportData": {
+        "src/orqa.egg-info/SOURCES.txt": [],
+        "src/orqa.egg-info/dependency_links.txt": [],
+        "src/orqa.egg-info/entry_points.txt": [],
+        "src/orqa.egg-info/requires.txt": [],
+        "src/orqa.egg-info/top_level.txt": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 3,
+      "files": [
+        {
+          "path": ".gitattributes",
+          "language": "unknown",
+          "sizeLines": 2,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/deploy.sh",
+          "language": "shell",
+          "sizeLines": 79,
+          "fileCategory": "script"
+        },
+        {
+          "path": "scripts/smoke_test.sh",
+          "language": "shell",
+          "sizeLines": 60,
+          "fileCategory": "script"
+        },
+        {
+          "path": "src/agents/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/agents/command_code.py",
+          "language": "python",
+          "sizeLines": 19,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/agents/plugin.py",
+          "language": "python",
+          "sizeLines": 48,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa.egg-info/PKG-INFO",
+          "language": "unknown",
+          "sizeLines": 12,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/__init__.py",
+          "language": "python",
+          "sizeLines": 3,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/__main__.py",
+          "language": "python",
+          "sizeLines": 33,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/cli/__init__.py",
+          "language": "python",
+          "sizeLines": 1,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/cli/confirm.py",
+          "language": "python",
+          "sizeLines": 11,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/cli/output.py",
+          "language": "python",
+          "sizeLines": 52,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/cli/project.py",
+          "language": "python",
+          "sizeLines": 203,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/cli/worktree.py",
+          "language": "python",
+          "sizeLines": 183,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/errors.py",
+          "language": "python",
+          "sizeLines": 30,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/git_utils/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/git_utils/branch_validator.py",
+          "language": "python",
+          "sizeLines": 58,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/git_utils/naming.py",
+          "language": "python",
+          "sizeLines": 342,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/git_utils/prefix.py",
+          "language": "python",
+          "sizeLines": 46,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/git_utils/repo.py",
+          "language": "python",
+          "sizeLines": 106,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/git_utils/slugify.py",
+          "language": "python",
+          "sizeLines": 28,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/git_utils/worktree_service.py",
+          "language": "python",
+          "sizeLines": 126,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/proc/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/proc/tmux.py",
+          "language": "python",
+          "sizeLines": 163,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/session_id.py",
+          "language": "python",
+          "sizeLines": 12,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        ".gitattributes": [],
+        "scripts/deploy.sh": [],
+        "scripts/smoke_test.sh": [],
+        "src/agents/__init__.py": [],
+        "src/agents/command_code.py": [],
+        "src/agents/plugin.py": [],
+        "src/orqa.egg-info/PKG-INFO": [],
+        "src/orqa/__init__.py": [],
+        "src/orqa/__main__.py": [],
+        "src/orqa/cli/__init__.py": [],
+        "src/orqa/cli/confirm.py": [],
+        "src/orqa/cli/output.py": [],
+        "src/orqa/cli/project.py": [],
+        "src/orqa/cli/worktree.py": [],
+        "src/orqa/errors.py": [],
+        "src/orqa/git_utils/__init__.py": [],
+        "src/orqa/git_utils/branch_validator.py": [],
+        "src/orqa/git_utils/naming.py": [],
+        "src/orqa/git_utils/prefix.py": [],
+        "src/orqa/git_utils/repo.py": [],
+        "src/orqa/git_utils/slugify.py": [],
+        "src/orqa/git_utils/worktree_service.py": [],
+        "src/orqa/proc/__init__.py": [],
+        "src/orqa/proc/tmux.py": [],
+        "src/orqa/session_id.py": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 4,
+      "files": [
+        {
+          "path": "src/orqa/store/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/store/schema.py",
+          "language": "python",
+          "sizeLines": 89,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/store/store.py",
+          "language": "python",
+          "sizeLines": 339,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/timeutil.py",
+          "language": "python",
+          "sizeLines": 14,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/orqa/types.py",
+          "language": "python",
+          "sizeLines": 99,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_branch_validator.py",
+          "language": "python",
+          "sizeLines": 53,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_git_utils.py",
+          "language": "python",
+          "sizeLines": 141,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_naming.py",
+          "language": "python",
+          "sizeLines": 45,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_project_cli.py",
+          "language": "python",
+          "sizeLines": 154,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_session_id.py",
+          "language": "python",
+          "sizeLines": 33,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_session_store.py",
+          "language": "python",
+          "sizeLines": 233,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_sessions.py",
+          "language": "python",
+          "sizeLines": 145,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_store.py",
+          "language": "python",
+          "sizeLines": 194,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_timeutil.py",
+          "language": "python",
+          "sizeLines": 16,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_tmux.py",
+          "language": "python",
+          "sizeLines": 136,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_version.py",
+          "language": "python",
+          "sizeLines": 10,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_worktree_cli.py",
+          "language": "python",
+          "sizeLines": 133,
+          "fileCategory": "code"
+        },
+        {
+          "path": "tests/test_worktree_service.py",
+          "language": "python",
+          "sizeLines": 184,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "src/orqa/store/__init__.py": [],
+        "src/orqa/store/schema.py": [],
+        "src/orqa/store/store.py": [],
+        "src/orqa/timeutil.py": [],
+        "src/orqa/types.py": [],
+        "tests/test_branch_validator.py": [],
+        "tests/test_git_utils.py": [],
+        "tests/test_naming.py": [],
+        "tests/test_project_cli.py": [],
+        "tests/test_session_id.py": [],
+        "tests/test_session_store.py": [],
+        "tests/test_sessions.py": [],
+        "tests/test_store.py": [],
+        "tests/test_timeutil.py": [],
+        "tests/test_tmux.py": [],
+        "tests/test_version.py": [],
+        "tests/test_worktree_cli.py": [],
+        "tests/test_worktree_service.py": []
+      },
+      "neighborMap": {}
+    }
+  ]
+}
