@@ -39,3 +39,6 @@ reports/
 
 # Course tooling (coach-managed, not part of the deliverable)
 .course/
+.ua
+.venv-wsl
+
