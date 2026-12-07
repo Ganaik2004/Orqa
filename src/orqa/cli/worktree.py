@@ -2,11 +2,19 @@ from pathlib import Path
 
 import typer
 
+from orqa.agents.session_service import create_main_session, spawn_terminal
+from orqa.cli.common import default_tmux
 from orqa.cli.confirm import confirm_by_typing_name
-from orqa.cli.output import die, print_json, print_table, success
+from orqa.cli.output import die, print_json, print_table, success, warn
 from orqa.errors import CliError
 from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
-from orqa.git_utils.worktree_service import create_worktree_record, normalize_worktree_name, remove_worktree_record
+from orqa.git_utils.worktree_service import (
+    create_worktree_record,
+    normalize_worktree_name,
+    remove_worktree_record,
+    worktree_path,
+)
+from orqa.proc.tmux import TmuxError
 from orqa.store.store import Store
 from orqa.types import Worktree
 
@@ -37,6 +45,7 @@ def create(
     branch: str | None = typer.Option(None, "--branch", help="Explicit branch name."),
     prompt: str | None = typer.Option(None, "--prompt", help="Prompt to derive the branch from."),
     prompt_file: str | None = typer.Option(None, "--prompt-file", help="Read the prompt from a file."),
+    mode: str | None = typer.Option(None, "--mode", help="Mode id (accepted, optional in Phase 3)."),
 ) -> None:
     prompt = _resolve_prompt(prompt, prompt_file)
 
@@ -65,6 +74,16 @@ def create(
             die(f"Base branch '{base_branch}' not found locally.", 1)
         try: 
             worktree = create_worktree_record(store, project, branch, base_branch, prompt, name)
+            main_session = create_main_session(
+                store,
+                project_id=project.id,
+                worktree_id=worktree.id,
+                name=worktree.name or worktree.branch,
+            )
+            try:
+                spawn_terminal(default_tmux(), main_session, worktree_path(project.id, worktree.id))
+            except TmuxError as e:
+                warn(f"Main session tmux spawn failed: {e}")
         except CliError as e:
             die( e.message, int(e.exit_code))
     finally:

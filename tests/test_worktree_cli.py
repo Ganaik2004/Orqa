@@ -1,11 +1,24 @@
 import json
+import os
 import subprocess
+import uuid
 
+import pytest
 from typer.testing import CliRunner
 
 from orqa.__main__ import app
+from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 from orqa.types import Project
+
+
+@pytest.fixture(autouse=True)
+def _isolated_tmux(monkeypatch):
+    socket = f"orqa-cli-{uuid.uuid4().hex[:8]}"
+    monkeypatch.setenv("ORQA_TMUX_SOCKET", socket)
+    yield socket
+    Tmux.with_socket(socket).kill_server()
+
 
 runner = CliRunner()
 
@@ -132,3 +145,19 @@ def test_rm_unknown_worktree_exit_2_without_prompting(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
     result = runner.invoke(app, ["worktree", "rm", "nope"])   # no input given
     assert result.exit_code == 2
+
+
+def test_create_spawns_main_session(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    result = runner.invoke(app, ["worktree", "create", "my-app", "--prompt", "Implement auth flow"])
+    assert result.exit_code == 0
+    worktree_id = result.stdout.strip().splitlines()[-1]
+
+    store = Store()
+    try:
+        sessions = store.get_sessions_for_worktree(worktree_id)
+        main = [s for s in sessions if s.is_main]
+        assert len(main) == 1
+        assert Tmux.with_socket(os.environ["ORQA_TMUX_SOCKET"]).has_session(main[0].tmux_name) is True
+    finally:
+        store.close()

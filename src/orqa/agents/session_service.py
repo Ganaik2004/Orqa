@@ -248,9 +248,45 @@ def terminate_session(store: Store, tmux: Tmux, session: Session) -> None:
 
 
 
+def create_main_session(store: Store, *, project_id: str, worktree_id: str, name: str) -> Session:
+        """Auto-spawned by `worktree create` — the isMain terminal session.
+
+        The main session consumes NO agent/terminal counter (its slot is derived
+        from isMain, never stored) and has no prompt: it is a plain shell in the
+        worktree. It gets id kind "t" like every terminal session.
+        """
+        session_id = generate_session_id(worktree_id, "t")
+        session = Session(
+            id=session_id,
+            worktree_id=worktree_id,
+            project_id=project_id,
+            is_main=True,
+            sort_order=float(now_ms()),
+            type=SessionType.TERMINAL,
+            name=name,
+            name_source=None,
+            tmux_name=tmux_name_for_session(session_id),
+            use_tmux=True,
+            channel=Channel.TMUX,
+            state=LifecycleState.NOT_STARTED,
+            last_transition_at=now_iso(),
+        )
+        store.add_session(session)
+        return session
 
 
+def spawn_terminal(tmux: Tmux, session: Session, cwd: Path) -> None:
+        """Start a plain terminal session: the default shell, no agent, no ready signal.
 
-
+        command=None means tmux starts the user's shell — exactly like the
+        original spawn_terminal (best-effort; callers decide what a failure means).
+        """
+        tmux.new_session(
+            NewSessionOptions(
+                name=session.tmux_name,
+                cwd=cwd,
+                env=dict(os.environ),
+            )
+        )
 
 

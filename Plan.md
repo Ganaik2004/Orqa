@@ -62,8 +62,8 @@ Status: **P1–P3 are already built** (CLI-only, direct to SQLite). P0 is new an
 | P0 | Foundations + recap of P1–3 + fix-ups | 12 | You understand your own code; §12 gaps fixed |
 | P1 | Project registry + CLI skeleton | done | `orqa project …` |
 | P2 | Worktrees + ID scheme | done | `orqa worktree …` |
-| P3 | tmux sessions, one agent, lifecycle | done | claude in tmux, send/output/attach |
-| P4 | Modes, prompt layers, status/summary | 12 | agents get layered prompts |
+| P3 | tmux sessions, one agent, send/output/attach | done | claude in tmux, send/output/attach |
+| P4 | Modes, prompt layers, lifecycle poller, integration drill, status/summary | 14 | agents get layered prompts; states update; end-to-end drill |
 | P5 | Daemon + REST; thin CLI | 14 | everything runs through the daemon |
 | P6 | Auth + local-web security | 11 | tokens, signed cookie, origin policy |
 | P7 | **Web I:** JS/TS/React, read-only dashboard | 14 | browser login + live-less sidebar |
@@ -79,7 +79,7 @@ Status: **P1–P3 are already built** (CLI-only, direct to SQLite). P0 is new an
 | P17 | Hardening, packaging, installer, capstone | 14 | one binary + installer; you present it |
 | P18 | Stretch menu (optional) | 7 items | limits, LSP, remote access, … |
 
-Total core: **194 steps** at ~90–120 min each ≈ 320 h ≈ **16–20 weeks** at your schedule (including time for debugging and revision). Hard phases: P7 (new world), P13 (protocols/concurrency) — they may take 1.5–2 weeks.
+Total core: **196 steps** at ~90–120 min each ≈ 320 h ≈ **16–20 weeks** at your schedule (including time for debugging and revision). Hard phases: P7 (new world), P13 (protocols/concurrency) — they may take 1.5–2 weeks.
 
 **Milestones you can show people:** after P5 *(daemon)* · after P9 *(agents in your browser)* · after P10 *(full browser workflow)* · after P15 *(rich chat)* · after P17 *(installable product)*.
 
@@ -88,8 +88,8 @@ Total core: **194 steps** at ~90–120 min each ≈ 320 h ≈ **16–20 weeks** 
 | vibe-station feature | Phase |
 |---|---|
 | Projects, worktrees, ids, branch naming | P1–P2 (+ P0 fixes) |
-| tmux sessions, send/output/attach, lifecycle states | P3, P5, P8 |
-| Modes, prompt layers, AGENTS.md rules, `status`/`summary` | P4 |
+| tmux sessions, send/output/attach | P3 |
+| Modes, prompt layers, AGENTS.md rules, lifecycle poller, integration drill, `status`/`summary` | P4 |
 | Daemon, REST, port/lock/config, boot recovery, thin CLI | P5 |
 | Auth (token, cookie, origin/CSRF) | P6 |
 | Web app shell, sidebar, routing | P7 |
