@@ -19,7 +19,8 @@ from orqa.cli.output import die, print_json, print_table, success, warn
 from orqa.git_utils.worktree_service import worktree_path
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
-from orqa.types import Channel, Session, SessionNameSource, SessionType
+from orqa.timeutil import now_iso
+from orqa.types import Channel, LifecycleState, Session, SessionNameSource, SessionType
 
 app = typer.Typer(name="agent", help="Manage AI agent sessions.")
 
@@ -85,6 +86,7 @@ def create_agent(
             model=model,
         )
     )
+    store.update_session_state(session.id, LifecycleState.WORKING, None,now_iso())
     return session
 
 

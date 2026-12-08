@@ -1,9 +1,11 @@
+import time
 import uuid
+from pathlib import Path
 
 import pytest
 
-from orqa.daemon.lifecycle import LifecyclePoller, should_skip
-from orqa.proc.tmux import Tmux
+from orqa.daemon.lifecycle import IDLE_THRESHOLD_MS, LifecyclePoller, should_skip
+from orqa.proc.tmux import NewSessionOptions, Tmux
 from orqa.store.store import Store
 from orqa.types import Channel, LifecycleState, Session, SessionType
 
@@ -104,3 +106,65 @@ def test_poll_once_uses_one_snapshot_per_tick(store, tmux, monkeypatch):
     monkeypatch.setattr(tmux, "list_session_names", spy)
     LifecyclePoller(store, tmux).run_poll_once()
     assert len(calls) == 1
+
+class FakeClock:
+    def __init__(self, start: int = 1_000_000):
+        self.value = start
+
+    def __call__(self) -> int:
+        return self.value
+
+    def advance(self, ms: int) -> None:
+        self.value += ms
+
+
+
+def test_poll_once_idle_stable_becomes_waiting_for_human(store, tmux):
+    store.add_session(_session())
+    tmux.new_session(
+        NewSessionOptions(
+            name="orqa-ma-1-a-00112233",
+            cwd=Path("/tmp"),
+            env={},
+            command=["sh", "-c", "sleep 30"],
+        )
+    )
+    clock = FakeClock()
+    poller = LifecyclePoller(store, tmux, now_ms_fn=clock)
+
+    poller.run_poll_once()
+    assert _state_of(store, "ma-1-a-00112233") is LifecycleState.WORKING
+
+    clock.advance(IDLE_THRESHOLD_MS + 1)
+    poller.run_poll_once()
+    assert _state_of(store, "ma-1-a-00112233") is LifecycleState.WAITING_FOR_HUMAN
+
+def test_poll_once_hash_change_while_waiting_becomes_working(store, tmux):
+    store.add_session(_session(LifecycleState.WAITING_FOR_HUMAN))
+    tmux.new_session(
+        NewSessionOptions(
+            name="orqa-ma-1-a-00112233",
+            cwd=Path("/tmp"),
+            env={},
+            command=["sh", "-c", "echo start; sleep 0.5; echo changed; sleep 30"],
+        )
+    )
+    time.sleep(0.2)
+    clock = FakeClock()
+    poller = LifecyclePoller(store, tmux, now_ms_fn=clock)
+
+    poller.run_poll_once()
+    assert _state_of(store, "ma-1-a-00112233") is LifecycleState.WAITING_FOR_HUMAN
+
+    time.sleep(0.6)
+    clock.advance(10_000)
+    poller.run_poll_once()
+    assert _state_of(store, "ma-1-a-00112233") is LifecycleState.WORKING
+
+
+
+def test_mark_exited_is_idempotent_for_done(store, tmux):
+    store.add_session(_session(LifecycleState.DONE))
+    poller = LifecyclePoller(store, tmux)
+    poller.run_poll_once()
+    assert _state_of(store, "ma-1-a-00112233") is LifecycleState.DONE

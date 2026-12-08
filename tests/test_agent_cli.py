@@ -12,6 +12,7 @@ from orqa.agents.plugin import (
     PromptDelivery,
     ReadySignal,
 )
+from orqa.daemon.lifecycle import LifecycleState
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 from orqa.types import Channel, Project, Worktree
@@ -108,6 +109,7 @@ def test_agent_create_prints_id_last(tmp_path, monkeypatch):
         session = store.get_session(last)
         assert session is not None
         assert session.name == "add-a-readme-file"
+        assert session.state is LifecycleState.WORKING
         assert Tmux.with_socket(os.environ["ORQA_TMUX_SOCKET"]).has_session(session.tmux_name) is True
     finally:
         store.close()

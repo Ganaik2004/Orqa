@@ -98,3 +98,20 @@ class Session(BaseModel):
 
     def to_wire(self) -> dict:
         return self.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+
+
+class Mode(BaseModel):
+    model_config = ConfigDict(alias_generator=_to_camel,populate_by_name=True)
+    id : str
+    name : str
+    cli : str
+    context : str 
+    created_at : str
+    model : str | None = None
+
+    def to_wire(self) -> dict:
+        return self.model_dump(by_alias=True , exclude_none = True)
+
+
+
