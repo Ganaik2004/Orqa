@@ -3,6 +3,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from orqa.agents.context import build_orqa_env
 from orqa.agents.plugin import AgentPlugin, ComposePromptInput, LaunchConfig
 from orqa.agents.registry import ensure_binary_on_path
 from orqa.git_utils.slugify import slugify
@@ -136,6 +137,7 @@ def spawn_session(opts : SpawnOptions) -> SpawnResult:
     )
 
     env = dict(os.environ)
+    env.update(build_orqa_env(project_id=session.project_id , worktree_id=session.worktree_id , session=session))
     env.update(plugin.get_environment(launch_cfg))
 
     ensure_binary_on_path(plugin , env)

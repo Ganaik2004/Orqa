@@ -53,11 +53,31 @@ def build_prompt(* , project : Project , worktree : Worktree , mode_context : st
         lines.append(mode_context)
 
     l2 = "\n".join(lines)
+    l3 = read_project_rules(project.path)
+
+    system_prompt = f"{l1}\n{l2}"
+    if l3 :
+        system_prompt += f"\n{l3}"
 
     return BuiltPrompt(
-        system_prompt=f"{l1}\n{l2}",
-        task_prompt=user_prompt or None,
+        system_prompt=system_prompt,
+        task_prompt=user_prompt or None
     )
+
+
+def read_project_rules(project_path : str) -> str | None:
+    candidates = [
+        Path(project_path) / "AGENTS.md",
+        Path(project_path) / ".orqa" / "rules.md"
+    ]
+
+    for candidate in candidates:
+        try:
+            return candidate.read_text(encoding = "utf-8")
+        except OSError:
+            continue
+
+    return None
 
 
 

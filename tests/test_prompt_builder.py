@@ -2,7 +2,7 @@ from orqa.agents.prompt_builder import SKILL_ASSET, build_prompt, load_skill_md
 from orqa.types import Channel, LifecycleState, Project, Session, SessionType, Worktree
 
 
-def _project():
+def _project(path="/tmp/my-app"):
     return Project(
         id="my-app", name="my-app", path="/tmp/my-app", prefix="ma",
         is_git=True, default_branch="main",
@@ -96,3 +96,45 @@ def test_build_prompt_missing_base_sha():
     )
     assert "@ abc123" not in prompt.system_prompt
     assert "Base branch: main" in prompt.system_prompt
+
+def test_build_prompt_appends_agents_md(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("# House Rules\nAlways run tests.",
+encoding="utf-8")
+    prompt = build_prompt(
+        project=_project(path=str(tmp_path)), worktree=_worktree(),
+        mode_context=None, user_prompt=None,
+    )
+    assert "# House Rules" in prompt.system_prompt
+    assert prompt.system_prompt.index("## Context") < prompt.system_prompt.index("# House Rules")
+
+
+def test_build_prompt_rules_fallback(tmp_path):
+    rules_dir = tmp_path / ".orqa"
+    rules_dir.mkdir()
+    (rules_dir / "rules.md").write_text("Fallback rules.", encoding="utf-8")
+    prompt = build_prompt(
+        project=_project(path=str(tmp_path)), worktree=_worktree(),
+        mode_context=None, user_prompt=None,
+    )
+    assert "Fallback rules." in prompt.system_prompt
+
+
+def test_build_prompt_agents_md_wins(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("Primary rules.", encoding="utf-8")
+    rules_dir = tmp_path / ".orqa"
+    rules_dir.mkdir()
+    (rules_dir / "rules.md").write_text("Secondary rules.", encoding="utf-8")
+    prompt = build_prompt(
+        project=_project(path=str(tmp_path)), worktree=_worktree(),
+        mode_context=None, user_prompt=None,
+    )
+    assert "Primary rules." in prompt.system_prompt
+    assert "Secondary rules." not in prompt.system_prompt
+
+
+def test_build_prompt_no_rules_file(tmp_path):
+    prompt = build_prompt(
+        project=_project(path=str(tmp_path)), worktree=_worktree(),
+        mode_context=None, user_prompt=None,
+    )
+    assert "## Context" in prompt.system_prompt
