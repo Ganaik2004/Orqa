@@ -1,6 +1,7 @@
 from orqa.store.store import data_home
 from orqa.types import Session
 
+
 def build_orqa_env(* , project_id : str , worktree_id : str | None , session : Session) -> dict[str , str]:
     env = {
         "ORQA_SESSION" : session.id,

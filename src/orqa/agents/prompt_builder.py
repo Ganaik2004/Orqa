@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from orqa.git_utils.worktree_service import worktree_path
-from orqa.types import Project , Session , Worktree
+from orqa.types import Project, Session, Worktree
 
 SKILL_ASSET = Path(__file__).parent / "assets" / "agent-system-prompt.md"
 
@@ -15,7 +15,8 @@ class BuiltPrompt:
     task_prompt : str | None
 
 
-def build_prompt(* , project : Project , worktree : Worktree , mode_context : str | None , user_prompt : str | None , sibling_session : list[Session] | None = None,)-> BuildPrompt:
+def build_prompt(* , project : Project , worktree : Worktree , 
+                 mode_context : str | None , user_prompt : str | None , sibling_sessions : list[Session] | None = None,)-> BuiltPrompt:
     l1 = load_skill_md()
     wt_path = worktree_path(project.id , worktree.id)
 
@@ -33,16 +34,16 @@ def build_prompt(* , project : Project , worktree : Worktree , mode_context : st
 
     ]
     if worktree.base_branch:
-        base = f"**Base branch : ** {worktree.base_branch}"
+        base = f"**Base branch:** {worktree.base_branch}"
         if worktree.base_sha:
-            base += f"@ {worktree.base_sha}"
+            base += f" @ {worktree.base_sha}"
 
         lines.append(base)
 
-    if sibling_session:
+    if sibling_sessions:
         lines.append("")
         lines.append("**Sibling sessions in this worktree:**")
-        for s in sibling_session:
+        for s in sibling_sessions:
             kind = "main" if s.is_main else s.type.value
             lines.append(f"- {s.id} ({kind}, type={s.type.value},state={s.state.value})")
 

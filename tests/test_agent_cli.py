@@ -5,6 +5,7 @@ import pytest
 from typer.testing import CliRunner
 
 from orqa.__main__ import app
+from orqa.agents.modes import add_mode
 from orqa.agents.plugin import (
     ComposePromptInput,
     ComposePromptResult,
@@ -12,6 +13,7 @@ from orqa.agents.plugin import (
     PromptDelivery,
     ReadySignal,
 )
+from orqa.agents.session_service import session_data_dir
 from orqa.daemon.lifecycle import LifecycleState
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
@@ -164,6 +166,7 @@ def test_terminal_create_prints_id_last(tmp_path, monkeypatch):
         session = store.get_session(last)
         assert session is not None
         assert session.name == "Terminal 1"
+        assert session.mode_id is None
         assert Tmux.with_socket(os.environ["ORQA_TMUX_SOCKET"]).has_session(session.tmux_name) is True
     finally:
         store.close()
@@ -186,3 +189,31 @@ def test_agent_create_prompt_file(tmp_path, monkeypatch):
         assert session.initial_prompt == "Build the login page"
     finally:
         store.close()
+
+
+def test_agent_create_with_mode(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    mode = add_mode(name="planner", cli="command-code", context="Plan first. Write no code.")
+    result = runner.invoke(
+        app, ["agent", "create", "ma-1", "--mode", "planner", "--prompt", "Design auth"]
+    )
+    assert result.exit_code == 0
+    session_id = result.stdout.strip().splitlines()[-1]
+
+    store = Store()
+    try:
+        session = store.get_session(session_id)
+        assert session.mode_id == mode.id
+    finally:
+        store.close()
+
+    prompt_text = (session_data_dir(session_id) / "system-prompt.md").read_text(encoding="utf-8")
+    assert "## Mode Instructions" in prompt_text
+    assert "Plan first. Write no code." in prompt_text
+
+
+def test_agent_create_unknown_mode_dies(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
+    result = runner.invoke(app, ["agent", "create", "ma-1", "--mode", "nope"])
+    assert result.exit_code == 2
+    assert "not found" in result.stderr

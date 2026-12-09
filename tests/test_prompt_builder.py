@@ -4,7 +4,7 @@ from orqa.types import Channel, LifecycleState, Project, Session, SessionType, W
 
 def _project(path="/tmp/my-app"):
     return Project(
-        id="my-app", name="my-app", path="/tmp/my-app", prefix="ma",
+        id="my-app", name="my-app", path=path, prefix="ma",
         is_git=True, default_branch="main",
         created_at="2026-11-30T00:00:00.000Z", hidden=False,
     )
@@ -95,7 +95,7 @@ def test_build_prompt_missing_base_sha():
         mode_context=None, user_prompt=None,
     )
     assert "@ abc123" not in prompt.system_prompt
-    assert "Base branch: main" in prompt.system_prompt
+    assert "**Base branch:** main" in prompt.system_prompt
 
 def test_build_prompt_appends_agents_md(tmp_path):
     (tmp_path / "AGENTS.md").write_text("# House Rules\nAlways run tests.",

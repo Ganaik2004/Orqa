@@ -4,6 +4,8 @@ from pathlib import Path
 
 import typer
 
+from orqa.agents.modes import resolve_mode
+from orqa.agents.prompt_builder import build_prompt
 from orqa.agents.registry import resolve_plugin
 from orqa.agents.session_service import (
     SpawnOptions,
@@ -23,12 +25,6 @@ from orqa.timeutil import now_iso
 from orqa.types import Channel, LifecycleState, Session, SessionNameSource, SessionType
 
 app = typer.Typer(name="agent", help="Manage AI agent sessions.")
-
-DEFAULT_SYSTEM_PROMPT = (
-    "You are an AI coding agent working inside a git worktree. "
-    "Read files, run commands, and edit code to complete the task."
-)
-
 
 def _resolve_prompt(prompt: str | None, prompt_file: str | None) -> str | None:
     if prompt_file is None:
@@ -55,6 +51,7 @@ def create_agent(
     name: str | None,
     channel: Channel,
     model: str | None,
+    mode : str | None = None ,
 ) -> Session:
     """Create + spawn one subagent session (the injectable core of `agent create`)."""
     worktree = worktree_or_die(store, worktree_id)
@@ -62,6 +59,20 @@ def create_agent(
     if project is None:
         die(f"Project '{worktree.project_id}' not found.", 2)
 
+    mode_obj = None
+    if mode is not None:
+        mode_obj = resolve_mode(mode)
+        if mode_obj is None:
+            die(f"Mode '{mode}' not found. Run 'orqa mode ls' to see available  modes." , 2)
+    
+    siblings = store.get_sessions_for_worktree(worktree_id)
+    built = build_prompt(
+        project=project, 
+        worktree=worktree,
+        mode_context=mode_obj.context if mode_obj else None,
+        user_prompt=prompt,
+        sibling_sessions=siblings
+    )
     plugin = resolve_plugin("command-code")  # Phase 3: every agent is Command Code
     session = create_session(
         store,
@@ -73,6 +84,7 @@ def create_agent(
         plugin=plugin,
         prompt=prompt,
         name=name,
+        mode_id= mode_obj.id if mode_obj else None,
         model=model,
     )
     spawn_session(
@@ -81,8 +93,8 @@ def create_agent(
             session=session,
             plugin=plugin,
             cwd=worktree_path(project.id, worktree_id),
-            system_prompt=DEFAULT_SYSTEM_PROMPT,
-            task_prompt=prompt,
+            system_prompt=built.system_prompt,
+            task_prompt=built.task_prompt,
             model=model,
         )
     )
@@ -113,6 +125,7 @@ def create(
             name=name,
             channel=channel_enum,
             model=model,
+            mode = mode
         )
     finally:
         store.close()
