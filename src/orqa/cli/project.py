@@ -2,13 +2,13 @@ import os
 
 import typer
 
+from orqa.cli.common import open_store
 from orqa.cli.confirm import confirm_by_typing_name
 from orqa.cli.output import die, print_json, print_table, success
 from orqa.errors import CliError, ConflictError, NotFoundError
 from orqa.git_utils.prefix import PrefixError, generate_project_prefix, make_unique_prefix
 from orqa.git_utils.repo import detect_default_branch, is_git_repo
 from orqa.git_utils.slugify import is_safe_project_id, slugify
-from orqa.store.store import Store
 from orqa.timeutil import now_iso
 from orqa.types import Project
 
@@ -47,7 +47,7 @@ def add(
 def ls(
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         projects = store.get_all_projects()
     finally:
@@ -67,7 +67,7 @@ def info(
     project_id: str = typer.Argument(..., help="Project id."),
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         project = store.get_project(project_id)
     finally:
@@ -99,7 +99,7 @@ def rm(
         f'This will delete project "{project_id}" and all its worktrees/sessions.',
     )
 
-    store = Store()
+    store = open_store()
 
     try:
         store.delete_project(project_id)
@@ -134,7 +134,7 @@ def _add_project(path: str, name: str | None, prefix: str | None) -> Project:
     if not os.path.isdir(path):
         raise CliError(f"'{path}' is not a directory")
 
-    store = Store()
+    store = open_store()
 
     try:
         all_projects = store.get_all_projects()

@@ -9,7 +9,7 @@ from typer.testing import CliRunner
 from orqa.__main__ import app
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
-from orqa.types import Project
+from orqa.types import LifecycleState, Project
 
 
 @pytest.fixture(autouse=True)
@@ -158,6 +158,7 @@ def test_create_spawns_main_session(tmp_path, monkeypatch):
         sessions = store.get_sessions_for_worktree(worktree_id)
         main = [s for s in sessions if s.is_main]
         assert len(main) == 1
+        assert main[0].state is LifecycleState.WORKING
         assert Tmux.with_socket(os.environ["ORQA_TMUX_SOCKET"]).has_session(main[0].tmux_name) is True
     finally:
         store.close()

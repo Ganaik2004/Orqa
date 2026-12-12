@@ -242,10 +242,12 @@ def get_output(tmux: Tmux, session: Session, lines: int = 100) -> str:
         return ""
 
 
-def terminate_session(store: Store, tmux: Tmux, session: Session) -> None:
+def terminate_session(store: Store, tmux: Tmux, session: Session) -> bool:
     """Kill the tmux pane and mark the row done (ports session terminate)."""
     tmux.kill_session(session.tmux_name)
+    survived = tmux.has_session(session.tmux_name)
     store.update_session_state(session.id, LifecycleState.DONE, None, now_iso())
+    return survived
 
 
 

@@ -4,11 +4,11 @@ import typer
 
 from orqa.agents.registry import resolve_plugin
 from orqa.agents.session_service import create_session, get_output, spawn_terminal, terminate_session
-from orqa.cli.common import default_tmux, session_or_die, worktree_or_die
-from orqa.cli.output import die, print_table, success
+from orqa.cli.common import default_tmux, open_store, session_or_die, worktree_or_die
+from orqa.cli.output import die, print_table, success, warn
 from orqa.git_utils.worktree_service import worktree_path
-from orqa.store.store import Store
-from orqa.types import Channel, SessionType
+from orqa.timeutil import now_iso
+from orqa.types import Channel, LifecycleState, SessionType
 
 app = typer.Typer(name="terminal", help="Manage plain terminal sessions.")
 
@@ -18,7 +18,7 @@ def create(
     worktree_id: str = typer.Argument(..., help="Worktree id."),
     name: str | None = typer.Option(None, "--name", help="Display name."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         worktree = worktree_or_die(store, worktree_id)
         project = store.get_project(worktree.project_id)
@@ -37,6 +37,7 @@ def create(
             name=name,
         )
         spawn_terminal(default_tmux(), session, worktree_path(project.id, worktree_id))
+        store.update_session_state(session.id, LifecycleState.WORKING, None, now_iso())
     finally:
         store.close()
 
@@ -46,7 +47,7 @@ def create(
 
 @app.command("attach")
 def attach(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = session_or_die(store, session_id)
     finally:
@@ -59,7 +60,7 @@ def output(
     session_id: str = typer.Argument(..., help="Session id."),
     lines: int = typer.Option(100, "--lines", help="Number of lines to read."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = session_or_die(store, session_id)
         out = get_output(default_tmux(), session, lines)
@@ -70,20 +71,23 @@ def output(
 
 @app.command("terminate")
 def terminate(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = session_or_die(store, session_id)
         if session.is_main:
             die("Cannot terminate the main session — create another session first.", 2)
-        terminate_session(store, default_tmux(), session)
+        survived = terminate_session(store, default_tmux(), session)
     finally:
         store.close()
+
+    if survived:
+        warn(f"Tmux session '{session.tmux_name}' survived the kill — check it manually.")
     success(f"Terminated session: {session_id}")
 
 
 @app.command("ls")
 def ls(worktree: str | None = typer.Option(None, "--worktree", help="Filter by worktree id.")) -> None:
-    store = Store()
+    store = open_store()
     try:
         sessions = store.get_sessions_for_worktree(worktree) if worktree is not None else []
         if worktree is None:

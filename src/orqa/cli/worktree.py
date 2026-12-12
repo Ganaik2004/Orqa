@@ -3,7 +3,7 @@ from pathlib import Path
 import typer
 
 from orqa.agents.session_service import create_main_session, spawn_terminal
-from orqa.cli.common import default_tmux
+from orqa.cli.common import default_tmux, open_store
 from orqa.cli.confirm import confirm_by_typing_name
 from orqa.cli.output import die, print_json, print_table, success, warn
 from orqa.errors import CliError
@@ -16,7 +16,8 @@ from orqa.git_utils.worktree_service import (
 )
 from orqa.proc.tmux import TmuxError
 from orqa.store.store import Store
-from orqa.types import Worktree
+from orqa.timeutil import now_iso
+from orqa.types import LifecycleState, Worktree
 
 app = typer.Typer(name = "worktree" , help = "Create and manage git worktree.")
 
@@ -49,7 +50,7 @@ def create(
 ) -> None:
     prompt = _resolve_prompt(prompt, prompt_file)
 
-    store = Store()
+    store = open_store()
     try:
         project = store.get_project(project_id)
         if project is None:
@@ -82,6 +83,7 @@ def create(
             )
             try:
                 spawn_terminal(default_tmux(), main_session, worktree_path(project.id, worktree.id))
+                store.update_session_state(main_session.id, LifecycleState.WORKING, None, now_iso())
             except TmuxError as e:
                 warn(f"Main session tmux spawn failed: {e}")
         except CliError as e:
@@ -98,7 +100,7 @@ def ls(
     project: str | None = typer.Option(None, "--project", help="Filter by project id."),
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         if project is not None:
             worktrees = store.get_worktrees_for_project(project)
@@ -122,7 +124,7 @@ def info(
     worktree_id: str = typer.Argument(..., help="Worktree id."),
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         worktree = store.get_worktree(worktree_id)
     finally:
@@ -151,7 +153,7 @@ def rm(
     worktree_id: str = typer.Argument(..., help="Worktree id."),
     purge: bool = typer.Option(False, "--purge", help="Also remove files from disk."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         worktree = _worktree_or_die(store, worktree_id)
 
@@ -177,7 +179,7 @@ def rename(
 ) -> None:
     value  = normalize_worktree_name(name)
 
-    store = Store()
+    store = open_store()
     try:
         _worktree_or_die(store, worktree_id)
         store.rename_worktree(worktree_id, value)
@@ -189,7 +191,7 @@ def rename(
 
 @app.command("done")
 def done(worktree_id: str = typer.Argument(..., help="Worktree id.")) -> None:
-    store = Store()
+    store = open_store()
     try:
         _worktree_or_die(store, worktree_id)
     finally:

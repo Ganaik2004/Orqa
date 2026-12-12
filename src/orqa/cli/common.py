@@ -30,3 +30,11 @@ def worktree_or_die(store: Store, worktree_id: str) -> Worktree:
     if worktree is None:
         die(f"Worktree '{worktree_id}' not found.", 2)
     return worktree
+
+
+def open_store() -> Store:
+    """The single construction door for the store: bad ORQA_HOME = one clean red line."""
+    try:
+        return Store()
+    except OSError as e:
+        die(f"Cannot create the orqa data directory: {e}", 1)

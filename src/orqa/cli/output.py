@@ -7,7 +7,8 @@ GREEN = "\x1b[32m"
 RED = "\x1b[31m"
 YELLOW = "\x1b[33m"
 RESET = "\x1b[0m"
-
+DIM = "\x1b[2m"
+BLUE = "\x1b[34m"
 
 def print_json(value: Any) -> None:
     print(json.dumps(value, indent=2, ensure_ascii=False))

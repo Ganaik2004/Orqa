@@ -16,7 +16,7 @@ from orqa.agents.session_service import (
     spawn_session,
     terminate_session,
 )
-from orqa.cli.common import default_tmux, session_or_die, worktree_or_die
+from orqa.cli.common import default_tmux, open_store, session_or_die, worktree_or_die
 from orqa.cli.output import die, print_json, print_table, success, warn
 from orqa.git_utils.worktree_service import worktree_path
 from orqa.proc.tmux import Tmux
@@ -87,7 +87,7 @@ def create_agent(
         mode_id= mode_obj.id if mode_obj else None,
         model=model,
     )
-    spawn_session(
+    result = spawn_session(
         SpawnOptions(
             tmux=tmux,
             session=session,
@@ -98,6 +98,11 @@ def create_agent(
             model=model,
         )
     )
+
+    ready = plugin.get_ready_signal()
+    if  ready.sentinel is not None and not result.ready:
+        warn(f"Agent '{session.id}' did not signal ready within the timeout.")
+
     store.update_session_state(session.id, LifecycleState.WORKING, None,now_iso())
     return session
 
@@ -115,7 +120,7 @@ def create(
     prompt = _resolve_prompt(prompt, prompt_file)
     channel_enum = _parse_channel(channel)
 
-    store = Store()
+    store = open_store()
     try:
         session = create_agent(
             store,
@@ -142,7 +147,7 @@ def send(
     timeout: int = typer.Option(60_000, "--timeout", help="Milliseconds to wait (with --wait)."),
     queue: bool = typer.Option(False, "--queue", help="Accepted for parity; no effect on tmux."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = session_or_die(store, session_id)
         plugin = resolve_plugin("command-code")
@@ -163,7 +168,7 @@ def output(
     session_id: str = typer.Argument(..., help="Session id."),
     lines: int = typer.Option(100, "--lines", help="Number of lines to read."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = session_or_die(store, session_id)
         out = get_output(default_tmux(), session, lines)
@@ -174,7 +179,7 @@ def output(
 
 @app.command("attach")
 def attach(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = session_or_die(store, session_id)
     finally:
@@ -184,14 +189,17 @@ def attach(session_id: str = typer.Argument(..., help="Session id.")) -> None:
 
 @app.command("terminate")
 def terminate(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = session_or_die(store, session_id)
         if session.is_main:
             die("Cannot terminate the main session — create another session first.", 2)
-        terminate_session(store, default_tmux(), session)
+        survived = terminate_session(store, default_tmux(), session)
     finally:
         store.close()
+
+    if survived:
+        warn(f"Tmux session '{session.tmux_name}' survived the kill — check it manually.")
     success(f"Terminated session: {session_id}")
 
 
@@ -200,7 +208,7 @@ def ls(
     worktree: str | None = typer.Option(None, "--worktree", help="Filter by worktree id."),
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         if worktree is not None:
             sessions = store.get_sessions_for_worktree(worktree)
@@ -223,7 +231,7 @@ def info(
     session_id: str = typer.Argument(..., help="Session id."),
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         session = store.get_session(session_id)
     finally:
@@ -251,7 +259,7 @@ def rename(
     session_id: str = typer.Argument(..., help="Session id."),
     name: str = typer.Argument(..., help="New display name."),
 ) -> None:
-    store = Store()
+    store = open_store()
     try:
         session_or_die(store, session_id)
         # USER, never the default None — the store's default CLEARS nameSource.
