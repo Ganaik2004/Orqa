@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from orqa.daemon.lifecycle import IDLE_THRESHOLD_MS, LifecyclePoller, should_skip
+from orqa.daemon.lifecycle import IDLE_THRESHOLD_MS, LifecycleLoop, LifecyclePoller, should_skip
 from orqa.proc.tmux import NewSessionOptions, Tmux
 from orqa.store.store import Store
 from orqa.types import Channel, LifecycleState, Session, SessionType
@@ -168,3 +168,69 @@ def test_mark_exited_is_idempotent_for_done(store, tmux):
     poller = LifecyclePoller(store, tmux)
     poller.run_poll_once()
     assert _state_of(store, "ma-1-a-00112233") is LifecycleState.DONE
+
+class CountingPoller:
+    def __init__(self):
+        self.calls = 0
+
+    def run_poll_once(self):
+        self.calls += 1
+
+
+def _wait_until(predicate, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while not predicate():
+        assert time.monotonic() < deadline, "condition not met in time"
+        time.sleep(0.01)
+
+
+def test_loop_ticks_repeatedly_on_its_own():
+    poller = CountingPoller()
+    loop = LifecycleLoop(poller, interval_ms=20)
+    loop.start()
+    _wait_until(lambda: poller.calls >= 3)
+    loop.stop()
+    assert poller.calls >= 3
+
+
+def test_loop_stop_stops_the_ticks():
+    poller = CountingPoller()
+    loop = LifecycleLoop(poller, interval_ms=20)
+    loop.start()
+    _wait_until(lambda: poller.calls >= 2)
+    loop.stop()
+    calls_after_stop = poller.calls
+    time.sleep(0.05)
+    assert poller.calls == calls_after_stop
+
+
+def test_loop_start_is_idempotent():
+    poller = CountingPoller()
+    loop = LifecycleLoop(poller, interval_ms=20)
+    loop.start()
+    first_thread = loop._thread
+    loop.start()
+    assert loop._thread is first_thread
+    loop.stop()
+
+
+def test_stop_before_start_is_safe():
+    loop = LifecycleLoop(CountingPoller())
+    loop.stop()
+
+
+def test_loop_updates_state_without_manual_polls(store, tmux):
+    store.add_session(_session())
+    tmux.new_session(
+        NewSessionOptions(
+            name="orqa-ma-1-a-00112233",
+            cwd=Path("/tmp"),
+            env={},
+            command=["sh", "-c", "sleep 0.3"],
+        )
+    )
+    loop = LifecycleLoop(LifecyclePoller(store, tmux), interval_ms=50)
+    loop.start()
+    _wait_until(lambda: _state_of(store, "ma-1-a-00112233") is
+LifecycleState.EXITED)
+    loop.stop()

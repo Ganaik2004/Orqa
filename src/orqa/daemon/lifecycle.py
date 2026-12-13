@@ -1,4 +1,5 @@
 import hashlib
+import threading
 from dataclasses import dataclass
 
 from orqa.proc.tmux import CapturePaneOptions, Tmux, TmuxError
@@ -100,6 +101,30 @@ class LifecyclePoller:
     
         
 
-    
+class LifecycleLoop:
+    def __init__(self, poller: LifecyclePoller, *, interval_ms: float = POLL_INTERVAL_MS) -> None:
+        self.poller = poller
+        self.interval_ms = interval_ms
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        if self._thread is not None:
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="orqa-lifecycle", daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            self.poller.run_poll_once()
+            self._stop.wait(self.interval_ms / 1000)
+
+    def stop(self, *, timeout: float = 5.0) -> None:
+        if self._thread is None:
+            return
+        self._stop.set()
+        self._thread.join(timeout=timeout)
+        self._thread = None
 
     
