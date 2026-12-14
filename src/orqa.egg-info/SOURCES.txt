@@ -36,7 +36,9 @@ src/orqa/daemon/config.py
 src/orqa/daemon/lifecycle.py
 src/orqa/daemon/lock.py
 src/orqa/daemon/port.py
+src/orqa/daemon/recover.py
 src/orqa/daemon/routes/health.py
+src/orqa/daemon/routes/projects.py
 src/orqa/git_utils/__init__.py
 src/orqa/git_utils/branch_validator.py
 src/orqa/git_utils/naming.py
@@ -46,6 +48,8 @@ src/orqa/git_utils/slugify.py
 src/orqa/git_utils/worktree_service.py
 src/orqa/proc/__init__.py
 src/orqa/proc/tmux.py
+src/orqa/services/__init__.py
+src/orqa/services/project_service.py
 src/orqa/store/__init__.py
 src/orqa/store/schema.py
 src/orqa/store/store.py
@@ -65,6 +69,7 @@ tests/test_plugins.py
 tests/test_port.py
 tests/test_project_cli.py
 tests/test_prompt_builder.py
+tests/test_recover.py
 tests/test_session_id.py
 tests/test_session_ops.py
 tests/test_session_service.py
