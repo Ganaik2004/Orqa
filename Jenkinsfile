@@ -48,6 +48,41 @@ pipeline {
                 }
             }
         }
+
+        stage("Lint") {
+            steps {
+                sh '"$VENV/bin/ruff" check src tests'
+            }
+        }
+
+        stage("Secret Scan") {
+            steps {
+                sh '''
+                    'git ls-files -z | xargs -0 "$VENV/bin/detect-secrets-hook" --baseline .secrets.baseline'
+                   '''
+            }
+        }
+
+        stage("Tests") {
+            steps {
+                sh '''
+                    rm -rf reports
+                    mkdir -p reports
+                    "$VENV/bin/pytest" \
+                      --junitxml=reports/junit.xml \
+                      --cov=orqa \
+                      --cov-report=xml:reports/coverage.xml \
+                      --cov-report=term \
+                      --cov-fail-under=80
+                   '''
+            }
+
+            post {
+                always {
+                    junit testResults : "reports/junit.xml"
+                }
+            }
+        }
     }
 
     post {

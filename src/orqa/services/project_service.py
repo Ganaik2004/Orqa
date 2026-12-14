@@ -1,13 +1,13 @@
 import os
-from orqa.errors import CliError , ConflictError
-from orqa.git_utils.prefix import PrefixError , generate_project_prefix , make_unique_prefix
-from orqa.git_utils.repo import detect_default_branch , is_git_repo
 
-from orqa.git_utils.slugify import is_safe_project_id , slugify
-
+from orqa.errors import CliError, ConflictError
+from orqa.git_utils.prefix import PrefixError, generate_project_prefix, make_unique_prefix
+from orqa.git_utils.repo import detect_default_branch, is_git_repo
+from orqa.git_utils.slugify import is_safe_project_id, slugify
+from orqa.store.store import Store
 from orqa.timeutil import now_iso
 from orqa.types import Project
-from orqa.store.store import Store
+
 
 def list_projects(store : Store) -> list[Project]:
     return sorted(store.get_all_projects() , key= lambda p : (p.created_at , p.id))
