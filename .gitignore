@@ -33,6 +33,7 @@ Thumbs.db
 artifacts/
 reports/
 .orqa-test-home/
+scripts/
 
 # Tool config
 .commandcode
@@ -47,3 +48,8 @@ LEARNING.md
 Plan.md
 docs/
 GLOSSARY.md
+*.log
+htmlcov/
+.mypy_cache/
+.idea/
+.vscode/
