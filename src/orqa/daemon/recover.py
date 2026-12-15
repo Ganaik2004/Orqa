@@ -11,7 +11,7 @@ def recover_not_started_sessions(store : Store , tmux : Tmux) -> None:
     if live is None:
         return 
 
-    for project in store.get_all_project():
+    for project in store.get_all_projects():
         for session in store.get_sessions_for_project(project.id):
             if session.state is not LifecycleState.NOT_STARTED:
                 continue
