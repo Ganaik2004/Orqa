@@ -7,15 +7,17 @@ from fastapi.testclient import TestClient
 
 from orqa.daemon.app import build_app
 from orqa.daemon.port import find_free_port
+from orqa.store.store import Store
 
 
-def _client() -> TestClient:
-    app = build_app(version="0.0.1", port=7421, started_at=time.monotonic())
-    return TestClient(app)
+def _client(tmp_path) -> TestClient:
+        store = Store(db_path=tmp_path / "t.db")
+        app = build_app(store=store, version="0.0.1", port=7421, started_at=time.monotonic())
+        return TestClient(app)
 
 
-def test_health_returns_ok():
-    response = _client().get("/health")
+def test_health_returns_ok(tmp_path):
+    response = _client(tmp_path).get("/health")
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True
@@ -24,12 +26,13 @@ def test_health_returns_ok():
     assert body["uptime"] >= 0
 
 
-def test_unknown_path_is_404():
-    assert _client().get("/nope").status_code == 404
+def test_unknown_path_is_404(tmp_path):
+    assert _client(tmp_path).get("/nope").status_code == 404
 
-def test_daemon_serves_and_stops_cleanly():
+def test_daemon_serves_and_stops_cleanly(tmp_path):
     port = find_free_port()
-    app = build_app(version="0.0.1", port=port, started_at=time.monotonic())
+    store = Store(db_path=tmp_path / "t.db")
+    app = build_app(store=store, version="0.0.1", port=port, started_at=time.monotonic())
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     )

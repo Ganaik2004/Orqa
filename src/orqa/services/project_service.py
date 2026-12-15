@@ -9,68 +9,74 @@ from orqa.timeutil import now_iso
 from orqa.types import Project
 
 
-def list_projects(store : Store) -> list[Project]:
-    return sorted(store.get_all_projects() , key= lambda p : (p.created_at , p.id))
+def list_projects(store: Store) -> list[Project]:
+    return sorted(store.get_all_projects(), key=lambda p: (p.created_at, p.id))
 
-def get_project(store: Store , project_id : str) -> Project | None:
+
+def get_project(store: Store, project_id: str) -> Project | None:
     return store.get_project(project_id)
 
-def remove_project(store : Store , project_id : str) -> None:
+
+def remove_project(store: Store, project_id: str) -> None:
     store.delete_project(project_id)
 
-def add_project(store : Store , path : str , name : str | None , prefix : str | None) -> Project:
+
+def add_project(store: Store, path: str, name: str | None, prefix: str | None) -> Project:
     if not path.strip():
         raise CliError("Path must not be empty.")
 
     if prefix is not None:
         valid = (
-            bool(prefix) and len(prefix)<=6 and all(c.isascii() and (c.islower() or c.isdigit()) for c in prefix)
+            bool(prefix)
+            and len(prefix) <= 6
+            and all(c.isascii() and (c.islower() or c.isdigit()) for c in prefix)
         )
-
         if not valid:
-            raise CliError(f"Invalid prefix '{prefix}' . Prefix must be 1 - 6 lowercase alphanumeric characters.")
+            raise CliError(
+                f"Invalid prefix '{prefix}'. Prefix must be 1-6 lowercase alphanumeric characters."
+            )
 
     if not os.path.isabs(path):
-        raise CliError(f"Path must be absolute. Got : '{path}'")
+        raise CliError(f"Path must be absolute. Got: '{path}'")
 
     if not os.path.exists(path):
-        raise CliError(f"Path does not exist or is not accessible : '{path}'")
+        raise CliError(f"Path does not exist or is not accessible: '{path}'")
 
     if not os.path.isdir(path):
-        raise CliError(f"'{path}' is not a directory.")
+        raise CliError(f"'{path}' is not a directory")
 
     all_projects = store.get_all_projects()
 
     for existing in all_projects:
         if existing.path == path:
-            raise ConflictError(f"This directory is already registered as project '{existing.id}'." , existing.id)
+            raise ConflictError(
+                f"This directory is already registered as project '{existing.id}'.", existing.id
+            )
 
     is_git = is_git_repo(path)
-
     display_name = name if name is not None else (os.path.basename(path) or path)
-
     project_id = slugify(display_name)
-
     if not is_safe_project_id(project_id):
         raise CliError(f"Invalid project id derived from '{display_name}'.")
-
     if store.get_project(project_id) is not None:
-        raise ConflictError(f"Project '{project_id}' already exists. Use a different name.", project_id)
+        raise ConflictError(
+            f"Project '{project_id}' already exists. Use a different name.", project_id
+        )
 
-    def prefix_taken(pfx : str) -> bool:
+    def prefix_taken(pfx: str) -> bool:
         return any(p.prefix == pfx for p in all_projects)
 
     if prefix is not None:
-        collision = next((p for p in all_projects if p.prefix ==prefix) , None)
-
+        collision = next((p for p in all_projects if p.prefix == prefix), None)
         if collision is not None:
             raise ConflictError(
                 f"Prefix '{prefix}' already used by project '{collision.id}'."
-                    " Choose a different prefix.",
-                    collision.id,
+                " Choose a different prefix.",
+                collision.id,
             )
         wanted_prefix = prefix
-    else :
+
+    else:
         try:
             wanted_prefix = make_unique_prefix(
                 generate_project_prefix(project_id), prefix_taken
@@ -83,23 +89,23 @@ def add_project(store : Store , path : str , name : str | None , prefix : str | 
         default_branch = detect_default_branch(path)
         if default_branch is None:
             raise CliError(
-                    f"Could not detect default branch for '{path}'. Pass  --default-branch=<name>."
-                )
+                f"Could not detect default branch for '{path}'. Pass --default-branch=<name>."
+            )
 
     record = Project(
-        id = project_id,
-        name = project_id,
-        path = path , 
-        prefix = wanted_prefix,
+        id=project_id,
+        name=project_id,
+        path=path,
+        prefix=wanted_prefix,
         is_git=is_git,
         default_branch=default_branch,
-        created_at = now_iso(),
-        hidden=False
+        created_at=now_iso(),
+        hidden=False,
     )
 
     store.add_project(record)
+
     return record
 
 
 
-    
