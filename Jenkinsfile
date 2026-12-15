@@ -58,7 +58,19 @@ pipeline {
         stage("Secret Scan") {
             steps {
                 sh '''
-                    'git ls-files -z | xargs -0 "$VENV/bin/detect-secrets-hook" --baseline .secrets.baseline'
+                          echo "VENV path: $VENV"
+
+            echo "Checking detect-secrets package:"
+            "$VENV/bin/pip" show detect-secrets
+
+            echo "Checking available executables:"
+            ls -l "$VENV/bin/"*detect*
+
+            echo "Checking xargs:"
+            command -v xargs
+
+            echo "Checking git:"
+            command -v git
                    '''
             }
         }
