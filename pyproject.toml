@@ -44,3 +44,4 @@ testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 orqa = ["data/*.txt"]
+"orqa.agents" = ["assets/*.md"]
