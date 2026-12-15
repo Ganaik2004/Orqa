@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orqa"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Local-first orchestrator for parallel AI coding agents (CLI-only rebuild of vibe-station)"
 requires-python = ">=3.11"
 dependencies = [
@@ -41,3 +41,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+orqa = ["data/*.txt"]

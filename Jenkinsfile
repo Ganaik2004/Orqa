@@ -81,6 +81,40 @@ pipeline {
                 }
             }
         }
+
+        stage('Build') {
+            steps {
+                sh '''
+                    rm -rf dist build
+                    "$VENV/bin/python" -m build --wheel
+                '''
+            }
+        }
+
+        stage('Verify Wheel') {
+            steps {
+                sh 'CHECK_VENV="$WORKSPACE/.venv-wheel" bash scripts/verify_wheel.sh'
+            }
+        }
+
+        stage('Package Artifact') {
+            steps {
+                sh '''
+                    rm -rf artifacts
+                    mkdir -p artifacts
+
+                    cp dist/*.whl artifacts/
+                    printf 'build=%s\\ncommit=%s\\nbranch=%s\\nbuilt_at=%s\\n' \
+                        "$BUILD_NUMBER" "$(git rev-parse HEAD)" "${BRANCH_NAME:-unknown}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                        > artifacts/BUILD_INFO.txt
+
+                    ( cd artifacts && sha256sum *.whl BUILD_INFO.txt > SHA256SUMS )
+                    cat artifacts/BUILD_INFO.txt
+                    cat artifacts/SHA256SUMS
+                '''
+                archiveArtifacts artifacts: 'artifacts/*', fingerprint: true
+            }
+        }
     }
 
     post {
