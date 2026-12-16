@@ -294,3 +294,10 @@ def spawn_terminal(tmux: Tmux, session: Session, cwd: Path) -> None:
         )
 
 
+def list_sessions(store: Store, project_id: str | None) -> list[Session]:
+    if project_id is not None:
+        return store.get_sessions_for_project(project_id)
+    sessions: list[Session] = []
+    for project in store.get_all_projects():
+        sessions.extend(store.get_sessions_for_project(project.id))
+    return sessions
