@@ -1,7 +1,7 @@
 import typer
 
 from orqa import __version__
-from orqa.cli import agent, mode, project, status, summary, terminal, worktree
+from orqa.cli import agent, daemon, mode, project, status, summary, terminal, worktree
 
 app = typer.Typer(
     name="orqa",
@@ -16,6 +16,7 @@ app.add_typer(terminal.app, name="terminal")
 app.add_typer(mode.app , name = "mode")
 app.add_typer(status.app , name = "status")
 app.add_typer(summary.app , name="summary")
+app.add_typer(daemon.app , name = "daemon")
 
 @app.callback(invoke_without_command=True)  # 1
 def main_callback(

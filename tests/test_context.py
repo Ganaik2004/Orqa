@@ -53,3 +53,10 @@ session=_session())
     out = tmux._run(["show-environment", "-t", name, "ORQA_SESSION"])
     assert "ORQA_SESSION=ma-1-a-00112233" in out
     tmux.kill_session(name)
+
+def test_build_orqa_env_includes_daemon_url():
+        from orqa.daemon.config import save_config
+
+        save_config({"port": 7421})
+        env = build_orqa_env(project_id="p1", worktree_id="ma-1", session=_session())
+        assert env["ORQA_DAEMON_URL"] == "http://127.0.0.1:7421"
