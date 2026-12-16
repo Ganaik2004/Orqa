@@ -18,6 +18,7 @@ from orqa.proc.tmux import TmuxError
 from orqa.store.store import Store
 from orqa.timeutil import now_iso
 from orqa.types import LifecycleState, Worktree
+from orqa.services.worktree_service import create_worktree
 
 app = typer.Typer(name = "worktree" , help = "Create and manage git worktree.")
 
@@ -51,48 +52,20 @@ def create(
     prompt = _resolve_prompt(prompt, prompt_file)
 
     store = open_store()
-    try:
-        project = store.get_project(project_id)
-        if project is None:
-            die(f"Project '{project_id}' not found.", 2)
-        if not project.is_git:
-            die(
-                "This project isn't a git repository. Worktrees require git — "
-                "run `git init` in the project directory, then retry.",
-                3,
-            )
-
-        base_branch = base or project.default_branch or "main"
-
-        if branch is not None:
-            result = validate_branch(branch)
-            if not result.ok:
-                die(result.reason or "Invalid branch name.", 1)
-            if branch_exists_in_repo(project.path, branch):
-                die(f"Branch '{branch}' already exists. Pick a different name.", 3)
-
-        if not branch_exists_in_repo(project.path, base_branch):
-            die(f"Base branch '{base_branch}' not found locally.", 1)
-        try: 
-            worktree = create_worktree_record(store, project, branch, base_branch, prompt, name)
-            main_session = create_main_session(
-                store,
-                project_id=project.id,
-                worktree_id=worktree.id,
-                name=worktree.name or worktree.branch,
-            )
-            try:
-                spawn_terminal(default_tmux(), main_session, worktree_path(project.id, worktree.id))
-                store.update_session_state(main_session.id, LifecycleState.WORKING, None, now_iso())
-            except TmuxError as e:
-                warn(f"Main session tmux spawn failed: {e}")
-        except CliError as e:
-            die( e.message, int(e.exit_code))
+    try : 
+        worktree = create_worktree(
+            store,
+            default_tmux(),
+            project_id=project_id,
+            name=name,
+            base=base,
+            branch=branch,
+            prompt=prompt,
+        )
+    except CliError as e:
+        die(e.message, int(e.exit_code))
     finally:
         store.close()
-
-    success(f"Created worktree: {worktree.branch}")
-    print(worktree.id)
 
 
 @app.command("ls")

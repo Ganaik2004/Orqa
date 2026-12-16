@@ -115,6 +115,20 @@ pipeline {
                 archiveArtifacts artifacts: 'artifacts/*', fingerprint: true
             }
         }
+
+        stage("Deploy") {
+            when {
+                branch 'main'
+            }
+
+            environment {
+                DEPLOY_ROOT = "/opt/cicd-demo/python"
+            }
+
+            steps {
+                sh 'bash scripts/deploy.sh'
+            }
+        }
     }
 
     post {
