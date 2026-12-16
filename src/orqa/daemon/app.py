@@ -7,7 +7,6 @@ from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
-
 def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_at : float) -> FastAPI:
     app = FastAPI(title = "orqa daemon")
     app.state.store = store

@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from orqa.daemon.routes.errors import raise_http
 from orqa.errors import CliError
-from orqa.services.worktree_service import create_worktree,get_worktree, list_worktrees
+from orqa.services.worktree_service import create_worktree, get_worktree, list_worktrees
 
 router = APIRouter(prefix="/worktrees", tags=["worktrees"])
 

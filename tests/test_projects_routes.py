@@ -3,12 +3,13 @@ import time
 from fastapi.testclient import TestClient
 
 from orqa.daemon.app import build_app
+from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
 def _client(tmp_path) -> TestClient:
     store = Store(db_path=tmp_path / "t.db")
-    app = build_app(store=store, version="0.0.1", port=7421, started_at=time.monotonic())
+    app = build_app(store=store, tmux=Tmux(), version="0.0.1", port=7421, started_at=time.monotonic())
     return TestClient(app)
 
 
@@ -71,6 +72,6 @@ def test_list_orders_oldest_first(tmp_path):
         "VALUES ('newer', '/tmp/b', 'b', 0, NULL, '2024-02-01T00:00:00.000Z', 0, 0, 1)"
     )
     store.conn.commit()
-    app = build_app(store=store, version="0.0.1", port=7421, started_at=time.monotonic())
+    app = build_app(store=store, tmux=Tmux(), version="0.0.1", port=7421, started_at=time.monotonic())
     client = TestClient(app)
     assert [p["id"] for p in client.get("/api/projects").json()] == ["older", "newer"]

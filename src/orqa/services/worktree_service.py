@@ -1,22 +1,19 @@
-from orqa.agents.session_service import create_main_session , spawn_terminal
-from orqa.errors import CliError , ConflictError , ExitCode , NotFoundError
-
-from orqa.git_utils.branch_validator import branch_exists_in_repo , validate_branch
-
-from orqa.git_utils.worktree_service import create_worktree_record , worktree_path
-
+from orqa.agents.session_service import create_main_session, spawn_terminal
+from orqa.errors import CliError, ConflictError, ExitCode, NotFoundError
+from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
+from orqa.git_utils.worktree_service import create_worktree_record, worktree_path
 from orqa.proc.tmux import Tmux, TmuxError
 from orqa.store.store import Store
 from orqa.timeutil import now_iso
 from orqa.types import LifecycleState, Worktree
 
 
-def list_worktree(store : Store , project_id : str | None) -> list[Worktree]:
+def list_worktrees(store : Store , project_id : str | None) -> list[Worktree]:
     if project_id is not None:
         return store.get_worktrees_for_project(project_id)
     worktrees : list[Worktree] = []
     for project in store.get_all_projects():
-        worktrees.extend(store.get_worktrees_for_project(project.d))
+        worktrees.extend(store.get_worktrees_for_project(project.id))
     return worktrees
 
 

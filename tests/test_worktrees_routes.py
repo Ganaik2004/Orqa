@@ -26,6 +26,8 @@ port=7421, started_at=time.monotonic())
 
 
 def _seed_project(store, project_id="p1"):
+    if store.get_project(project_id) is not None:
+        return
     store.conn.execute(
         "INSERT INTO projects "
         "(id, absolutePath, prefix, isGit, defaultBranch, createdAt, hidden, directSessionSeq, nextWorktreeNum) "

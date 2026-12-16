@@ -2,23 +2,17 @@ from pathlib import Path
 
 import typer
 
-from orqa.agents.session_service import create_main_session, spawn_terminal
 from orqa.cli.common import default_tmux, open_store
 from orqa.cli.confirm import confirm_by_typing_name
-from orqa.cli.output import die, print_json, print_table, success, warn
+from orqa.cli.output import die, print_json, print_table, success
 from orqa.errors import CliError
-from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
 from orqa.git_utils.worktree_service import (
-    create_worktree_record,
     normalize_worktree_name,
     remove_worktree_record,
-    worktree_path,
 )
-from orqa.proc.tmux import TmuxError
-from orqa.store.store import Store
-from orqa.timeutil import now_iso
-from orqa.types import LifecycleState, Worktree
 from orqa.services.worktree_service import create_worktree
+from orqa.store.store import Store
+from orqa.types import Worktree
 
 app = typer.Typer(name = "worktree" , help = "Create and manage git worktree.")
 
@@ -66,6 +60,9 @@ def create(
         die(e.message, int(e.exit_code))
     finally:
         store.close()
+
+    success(f"Created worktree: {worktree.branch}")
+    print(worktree.id)
 
 
 @app.command("ls")

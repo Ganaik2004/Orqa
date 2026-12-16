@@ -7,12 +7,13 @@ from fastapi.testclient import TestClient
 
 from orqa.daemon.app import build_app
 from orqa.daemon.port import find_free_port
+from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
 def _client(tmp_path) -> TestClient:
         store = Store(db_path=tmp_path / "t.db")
-        app = build_app(store=store, version="0.0.1", port=7421, started_at=time.monotonic())
+        app = build_app(store=store, tmux=Tmux(), version="0.0.1", port=7421, started_at=time.monotonic())
         return TestClient(app)
 
 
@@ -32,7 +33,7 @@ def test_unknown_path_is_404(tmp_path):
 def test_daemon_serves_and_stops_cleanly(tmp_path):
     port = find_free_port()
     store = Store(db_path=tmp_path / "t.db")
-    app = build_app(store=store, version="0.0.1", port=port, started_at=time.monotonic())
+    app = build_app(store=store, tmux=Tmux(), version="0.0.1", port=port, started_at=time.monotonic())
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     )
