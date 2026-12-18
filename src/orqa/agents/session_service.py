@@ -329,7 +329,7 @@ def spawn_agent_session(
         channel : Channel , 
         model : str | None , 
         mode : str | None = None, 
-) -> tuple[Session , bool]:
+) -> tuple[Session , bool , bool]:
     worktree = store.get_worktree(worktree_id)
     if worktree is None:
         raise NotFoundError(f"Worktree '{worktree_id}' not found.")
@@ -383,7 +383,7 @@ def spawn_agent_session(
         raise CliError(str(e)) from e 
     store.update_session_state(session.id , LifecycleState.WORKING,
   None, now_iso())
-    return session , result.ready
+    return session , result.ready , plugin.get_ready_signal().sentinel is not None
 
 
 

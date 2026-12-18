@@ -3,6 +3,7 @@ import time
 
 import uvicorn
 
+from orqa.agents.modes import ensure_starter_modes
 from orqa.daemon.app import build_app
 from orqa.daemon.config import load_config, save_config
 from orqa.daemon.lifecycle import LifecycleLoop, LifecyclePoller
@@ -22,6 +23,7 @@ def run_daemon() -> None:
     tmux = Tmux()
 
     recover_not_started_sessions(store , tmux)
+    ensure_starter_modes()
 
     port = pick_port()
 

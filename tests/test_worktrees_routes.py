@@ -127,3 +127,34 @@ def test_rename_unknown_is_404(tmp_path, tmux):
     response = client.post("/api/worktrees/ghost/rename",
 json={"name": "X"})
     assert response.status_code == 404
+
+
+def test_done_marks_sessions(tmp_path, tmux):
+    from orqa.types import Channel, Session, SessionType
+
+    client, store = _client(tmp_path, tmux)
+    _seed_worktree(store, "ma-1")
+    store.add_session(
+        Session(
+            id="ma-1-a-00112233", worktree_id="ma-1", project_id="p1",
+            is_main=False, sort_order=1.0, type=SessionType.AGENT,
+            name="Agent 1", tmux_name="orqa-ma-1-a-00112233",
+            use_tmux=True, channel=Channel.TMUX, state=LifecycleState.WORKING,
+            last_transition_at="2024-01-01T00:00:00.000Z",
+        )
+    )
+    store.add_session(
+        Session(
+            id="ma-1-t-00112233", worktree_id="ma-1", project_id="p1",
+            is_main=True, sort_order=2.0, type=SessionType.TERMINAL,
+            name="main", tmux_name="orqa-ma-1-t-00112233",
+            use_tmux=True, channel=Channel.TMUX, state=LifecycleState.WORKING,
+            last_transition_at="2024-01-01T00:00:00.000Z",
+        )
+    )
+
+    response = client.post("/api/worktrees/ma-1/done")
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "updated": 1, "terminalsReleased": 1}
+    assert store.get_session("ma-1-a-00112233").state is LifecycleState.DONE
+    assert store.get_session("ma-1-t-00112233").state is LifecycleState.EXITED

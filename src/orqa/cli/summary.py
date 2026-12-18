@@ -1,13 +1,14 @@
 import typer
 
-from orqa.cli.common import open_store
+from orqa.cli.client import get
 from orqa.cli.output import BLUE, DIM, GREEN, RED, RESET, YELLOW, print_json
 from orqa.timeutil import now_iso
-from orqa.types import LifecycleState, Session, Worktree
+from orqa.types import LifecycleState
 
-app = typer.Typer(name = "summary" , help = "Summarize sessions by worktree.")
+app = typer.Typer(name="summary", help="Summarize sessions by worktree.")
 
-def glyph_for_state(state : LifecycleState) -> str:
+
+def glyph_for_state(state: LifecycleState) -> str:
     if state is LifecycleState.WORKING:
         return f"{GREEN}●{RESET}"
     if state is LifecycleState.IDLE:
@@ -21,42 +22,38 @@ def glyph_for_state(state : LifecycleState) -> str:
     return f"{DIM}·{RESET}"
 
 
-def build_summary_json(worktree : list[Worktree] , sessions: list[Session]) -> dict:
+def build_summary_json(worktrees: list[dict], sessions: list[dict]) -> dict:
     worktrees_json = []
-    for w in worktree:
-        sess =  [ {
-            "id": s.id,
-            "isMain": s.is_main,
-            "state": s.state.value,
-            "type": s.type.value,
-            "lastTransitionAt": s.last_transition_at,
-          }  for s in sessions if s.worktree_id == w.id ]
+    for w in worktrees:
+        sess = [
+            {
+                "id": s["id"],
+                "isMain": s["isMain"],
+                "state": s["state"],
+                "type": s["type"],
+                "lastTransitionAt": s["lastTransitionAt"],
+            }
+            for s in sessions
+            if s["worktreeId"] == w["id"]
+        ]
+        worktrees_json.append({"id": w["id"], "branch": w["branch"], "sessions": sess})
 
-        worktrees_json.append({"id" : w.id , "branch" : w.branch , "sessions" : sess})
-
-    return {"generatedAt": now_iso() , "worktrees" : worktrees_json}
+    return {"generatedAt": now_iso(), "worktrees": worktrees_json}
 
 
 @app.callback(invoke_without_command=True)
 def summary(
-    project : str | None = typer.Option(None, "--project", help="Filter by project id."),
-    json: bool = typer.Option(False, "--json", help="Emit a single JSON value."), ) -> None:
+    project: str | None = typer.Option(None, "--project", help="Filter by project id."),
+    json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
+) -> None:
+    if project is not None:
+        worktrees = get("/worktrees", project=project).json()
+        sessions = get("/sessions", project=project).json()
+    else:
+        worktrees = get("/worktrees").json()
+        sessions = get("/sessions").json()
 
-    store = open_store()
-    try : 
-        worktrees = []
-        sessions = []
-
-        for p in store.get_all_projects():
-            if project is not None and p.id != project:
-                continue
-            worktrees.extend(store.get_worktrees_for_project(p.id))
-            sessions.extend(store.get_sessions_for_project(p.id))
-    finally:
-        store.close()
-
-
-    payload = build_summary_json(worktrees , sessions)
+    payload = build_summary_json(worktrees, sessions)
 
     if json:
         print_json(payload)
@@ -65,17 +62,9 @@ def summary(
         typer.echo("No worktrees match filter.")
         return
 
-    for w in payload['worktrees']:
-        glyphs = "".join(glyph_for_state(LifecycleState(s["state"])) for s in w["sessions"]) 
+    for w in payload["worktrees"]:
+        glyphs = "".join(glyph_for_state(LifecycleState(s["state"])) for s in w["sessions"])
         if not glyphs:
             glyphs = f"{DIM}(none){RESET}"
         count = len(w["sessions"])
         typer.echo(f"{w['id']} [{w['branch']}] · {count} sessions · {glyphs}")
-
-
-    
-
-
-
-
-

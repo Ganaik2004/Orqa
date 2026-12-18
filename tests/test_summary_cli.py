@@ -1,6 +1,5 @@
 import json
 
-import pytest
 from typer.testing import CliRunner
 
 from orqa.__main__ import app
@@ -9,11 +8,6 @@ from orqa.store.store import Store
 from orqa.types import Channel, LifecycleState, Project, Session, SessionType, Worktree
 
 runner = CliRunner()
-
-
-@pytest.fixture(autouse=True)
-def _isolated_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
 
 
 def _seed_project(store, pid="p1", wids=("ma-1",)):
@@ -54,34 +48,36 @@ def test_glyph_for_state_covers_every_state():
 
 
 def test_build_summary_json_groups_and_drops_orphans():
-    wt = Worktree(
-        id="ma-1", project_id="p1", branch="main", branch_is_placeholder=False,
-        created_at="2026-11-30T00:00:00.000Z", sort_order=1.0,
-    )
+    wt = {"id": "ma-1", "projectId": "p1", "branch": "main"}
     sessions = [
-        _session_obj("ma-1-a-00112233", state=LifecycleState.WORKING),
-        _session_obj("nope-1-a-00000000", worktree_id="nope"),
+        _session_dict("ma-1-a-00112233", state="working"),
+        _session_dict("nope-1-a-00000000", worktree_id="nope"),
     ]
     payload = build_summary_json([wt], sessions)
     assert payload["worktrees"][0]["branch"] == "main"
     assert len(payload["worktrees"][0]["sessions"]) == 1
     assert payload["worktrees"][0]["sessions"][0]["id"] == "ma-1-a-00112233"
 
-def _session_obj(sid, worktree_id="ma-1", state=LifecycleState.WORKING):
-        return Session(
-            id=sid, worktree_id=worktree_id, project_id="p1", is_main=False,
-            sort_order=1.0, type=SessionType.AGENT, name="Agent",
-            tmux_name=f"orqa-{sid}", use_tmux=True, channel=Channel.TMUX,
-            state=state, last_transition_at="2026-11-30T00:00:00.000Z",
-        )
 
-def test_summary_empty():
+def _session_dict(sid, worktree_id="ma-1", state="working"):
+    return {
+        "id": sid,
+        "worktreeId": worktree_id,
+        "projectId": "p1",
+        "isMain": False,
+        "type": "agent",
+        "state": state,
+        "lastTransitionAt": "2026-11-30T00:00:00.000Z",
+    }
+
+
+def test_summary_empty(cli_daemon):
     result = runner.invoke(app, ["summary"])
     assert result.exit_code == 0
     assert "No worktrees match filter." in result.stdout
 
 
-def test_summary_groups_by_worktree():
+def test_summary_groups_by_worktree(cli_daemon):
     store = Store()
     try:
         _seed_project(store, wids=("ma-1", "ma-2"))
@@ -95,7 +91,7 @@ def test_summary_groups_by_worktree():
     assert "ma-2 [branch-1] · 1 sessions" in result.stdout
 
 
-def test_summary_project_filter():
+def test_summary_project_filter(cli_daemon):
     store = Store()
     try:
         _seed_project(store, pid="p1", wids=("ma-1",))
@@ -109,7 +105,7 @@ def test_summary_project_filter():
     assert "ma-2" not in result.stdout
 
 
-def test_summary_json_shape():
+def test_summary_json_shape(cli_daemon):
     store = Store()
     try:
         _seed_project(store, wids=("ma-1",))

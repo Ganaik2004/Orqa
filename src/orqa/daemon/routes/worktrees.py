@@ -5,6 +5,8 @@ from orqa.daemon.routes.errors import raise_http
 from orqa.errors import CliError
 from orqa.git_utils.worktree_service import normalize_worktree_name, remove_worktree_record
 from orqa.services.worktree_service import create_worktree, get_worktree, list_worktrees
+from orqa.timeutil import now_iso
+from orqa.types import LifecycleState, SessionType
 
 router = APIRouter(prefix="/worktrees", tags=["worktrees"])
 
@@ -72,4 +74,21 @@ def worktrees_rename(request: Request, worktree_id: str, body: WorktreeRenameBod
 def worktrees_done(request: Request, worktree_id: str) -> dict:
     if get_worktree(request.app.state.store, worktree_id) is None:
         raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
-    return {"done": worktree_id}
+
+    updated = 0
+    terminals_released = 0
+    for session in request.app.state.store.get_sessions_for_worktree(worktree_id):
+        if session.type is SessionType.AGENT:
+            if session.state is LifecycleState.DONE:
+                continue
+            request.app.state.tmux.kill_session(session.tmux_name)
+            request.app.state.store.update_session_state(session.id, LifecycleState.DONE, None, now_iso())
+            updated += 1
+        else:
+            if session.state is LifecycleState.EXITED:
+                continue
+            request.app.state.tmux.kill_session(session.tmux_name)
+            request.app.state.store.update_session_state(session.id, LifecycleState.EXITED, None, now_iso())
+            terminals_released += 1
+
+    return {"ok": True, "updated": updated, "terminalsReleased": terminals_released}

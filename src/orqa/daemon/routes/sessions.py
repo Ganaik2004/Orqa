@@ -5,13 +5,16 @@ from orqa.agents.session_service import get_output, list_sessions, send_message,
 from orqa.daemon.routes.errors import raise_http
 from orqa.errors import CliError
 from orqa.proc.tmux import TmuxError
-from orqa.types import Channel
+from orqa.types import Channel, SessionNameSource
 
 router = APIRouter(prefix="/sessions" , tags = ["sessions"])
 
 class SendBody(BaseModel):
     data : str 
     sendEnter : bool = True
+
+class RenameBody(BaseModel):
+    name : str
 
 class SpawnBody(BaseModel):
     worktreeId: str
@@ -55,6 +58,12 @@ def sessions_output(request: Request, session_id: str, lines: int = 100) -> dict
     session = _session_or_404(request.app.state.store, session_id)
     return {"output": get_output(request.app.state.tmux, session, lines)}
 
+@router.post("/{session_id}/rename")
+def sessions_rename(request: Request, session_id: str, body: RenameBody) -> dict:
+    _session_or_404(request.app.state.store, session_id)
+    request.app.state.store.rename_session(session_id, body.name, SessionNameSource.USER)
+    return {"renamed": session_id, "name": body.name}
+
 @router.post("/{session_id}/terminate")
 def sessions_terminate(request: Request, session_id: str) -> dict:
     session = _session_or_404(request.app.state.store, session_id)
@@ -92,7 +101,7 @@ def sessions_spawn(request : Request , body : SpawnBody) -> dict:
         raise HTTPException(status_code=400, detail=f"Unknown session type '{body.type}'.")
 
     try:
-        session, ready = spawn_agent_session(
+        session, ready, ready_signal = spawn_agent_session(
             request.app.state.store,
             request.app.state.tmux,
             worktree_id=body.worktreeId,
@@ -104,7 +113,7 @@ def sessions_spawn(request : Request , body : SpawnBody) -> dict:
         )
     except CliError as e:
         raise_http(e)
-    return {**session.to_wire(), "ready": ready}
+    return {**session.to_wire(), "ready": ready, "readySignal": ready_signal}
 
 
 

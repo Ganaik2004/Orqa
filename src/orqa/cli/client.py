@@ -32,10 +32,19 @@ def daemon_url_or_die() -> str:
         die(DAEMON_DOWN_MESSAGE, int(ExitCode.DAEMON_DOWN))
     return url
 
+def _send(method : str , path : str , timeout: float | None = None, **kwargs) -> httpx.Response:
+    """The raw transport: one HTTP call to the daemon. Tests replace this seam."""
+    client = httpx.Client(
+        base_url=daemon_url_or_die() ,
+        timeout=(timeout if timeout is not None else DAEMON_TIMEOUT_S),
+    )
+    return client.request(method , f"/api{path}" , **kwargs)
+
+
 def request(method : str , path : str , **kwargs) -> httpx.Response:
-    client = httpx.Client(base_url=daemon_url_or_die() , timeout=DAEMON_TIMEOUT_S)
+    """The door every CLI call goes through: transport + error policy (exit codes)."""
     try :
-        response = client.request(method , f"/api{path}" , **kwargs)
+        response = _send(method , path , **kwargs)
     except httpx.ConnectError:
         die(DAEMON_DOWN_MESSAGE , int(ExitCode.DAEMON_DOWN))
     except httpx.TimeoutException:
@@ -55,13 +64,13 @@ def request(method : str , path : str , **kwargs) -> httpx.Response:
 
     return response
 
-def get(path: str, **params) -> httpx.Response:
-    return request("GET", path, params=params)
+def get(path: str, timeout: float | None = None, **params) -> httpx.Response:
+    return request("GET", path, params=params, timeout=timeout)
 
 
-def post(path: str, body: dict | None = None) -> httpx.Response:
-    return request("POST", path, json=body)
+def post(path: str, body: dict | None = None, timeout: float | None = None) -> httpx.Response:
+    return request("POST", path, json=body, timeout=timeout)
 
 
-def delete(path: str) -> httpx.Response:
-    return request("DELETE", path)
+def delete(path: str, timeout: float | None = None, **params) -> httpx.Response:
+    return request("DELETE", path, params=params, timeout=timeout)

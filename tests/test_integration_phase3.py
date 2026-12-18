@@ -1,6 +1,5 @@
 import os
 import subprocess
-import uuid
 
 import pytest
 from typer.testing import CliRunner
@@ -22,8 +21,7 @@ runner = CliRunner()
 
 
 class FastCommandCodePlugin:
-    """A stand-in for the real Command Code plugin: `sh` binary, fast
-fallback."""
+    """A stand-in for the real Command Code plugin: `sh` binary, fast fallback."""
 
     def name(self) -> str:
         return "command-code"
@@ -55,39 +53,23 @@ fallback."""
             post_launch_input=input.task_prompt,
             post_launch_submit=True,
         )
-    
-@pytest.fixture(autouse=True)
-def _isolated_tmux(monkeypatch):
-    socket = f"orqa-int-{uuid.uuid4().hex[:8]}"
-    monkeypatch.setenv("ORQA_TMUX_SOCKET", socket)
-    yield socket
-    Tmux.with_socket(socket).kill_server()
 
 
 @pytest.fixture(autouse=True)
 def _fast_plugin(monkeypatch):
     import orqa.agents.session_service as session_service_mod
-    import orqa.cli.agent as agent_mod
-    import orqa.cli.terminal as terminal_mod
 
-    monkeypatch.setattr(agent_mod, "resolve_plugin", lambda cli:
-FastCommandCodePlugin())
-    monkeypatch.setattr(terminal_mod, "resolve_plugin", lambda cli:
-FastCommandCodePlugin())
-    monkeypatch.setattr(session_service_mod, "resolve_plugin", lambda cli:
-FastCommandCodePlugin())
+    monkeypatch.setattr(session_service_mod, "resolve_plugin", lambda cli: FastCommandCodePlugin())
 
 
 @pytest.fixture
-def project(tmp_path, monkeypatch):
-    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
+def project(tmp_path, cli_daemon):
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo,
-check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
     subprocess.run(
         ["git", "-c", "user.email=a@b.c", "-c", "user.name=t",
-            "commit", "--allow-empty", "-q", "-m", "init"],
+         "commit", "--allow-empty", "-q", "-m", "init"],
         cwd=repo,
         check=True,
     )
@@ -102,19 +84,20 @@ check=True)
     store.close()
     return repo
 
+
 def test_phase4_flow_end_to_end(project):
     tmux = Tmux.with_socket(os.environ["ORQA_TMUX_SOCKET"])
 
-    # 1. worktree create -> main session auto-spawned
+    # 1. worktree create -> main session auto-spawned (by the daemon now)
     wt = runner.invoke(app, ["worktree", "create", "my-app", "--prompt",
-"Implement auth flow"])
+                             "Implement auth flow"])
     assert wt.exit_code == 0
     worktree_id = wt.stdout.strip().splitlines()[-1]
     assert worktree_id == "ma-1"
 
-    # 2. agent create -> pane live AND state working (the P4 fix)
+    # 2. agent create -> pane live AND state working (spawned by the daemon)
     ag = runner.invoke(app, ["agent", "create", worktree_id, "--prompt",
-"Add a README file"])
+                             "Add a README file"])
     assert ag.exit_code == 0
     agent_id = ag.stdout.strip().splitlines()[-1]
     assert agent_id.startswith("ma-1-a-")
@@ -135,7 +118,7 @@ def test_phase4_flow_end_to_end(project):
     finally:
         store.close()
 
-    # 4. send -> output shows the marker
+    # 4. send -> output shows the marker (through the daemon)
     sent = runner.invoke(app, ["agent", "send", agent_id, "echo end-to-end-marker"])
     assert sent.exit_code == 0
     out = runner.invoke(app, ["agent", "output", agent_id])
@@ -154,7 +137,7 @@ def test_phase4_flow_end_to_end(project):
 
     # 6. the death drill: 2nd agent, kill its pane, poller marks exited
     ag2 = runner.invoke(app, ["agent", "create", worktree_id, "--prompt",
-"Second agent"])
+                              "Second agent"])
     assert ag2.exit_code == 0
     agent2_id = ag2.stdout.strip().splitlines()[-1]
     tmux.kill_session(f"orqa-{agent2_id}")

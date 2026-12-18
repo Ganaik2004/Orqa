@@ -1,5 +1,4 @@
 import os
-import uuid
 
 import pytest
 from typer.testing import CliRunner
@@ -58,26 +57,13 @@ class FastCommandCodePlugin:
 
 
 @pytest.fixture(autouse=True)
-def _isolated_tmux(monkeypatch):
-    socket = f"orqa-cli-{uuid.uuid4().hex[:8]}"
-    monkeypatch.setenv("ORQA_TMUX_SOCKET", socket)
-    yield socket
-    Tmux.with_socket(socket).kill_server()
-
-
-@pytest.fixture(autouse=True)
 def _fast_plugin(monkeypatch):
     import orqa.agents.session_service as session_service_mod
-    import orqa.cli.agent as agent_mod
-    import orqa.cli.terminal as terminal_mod
 
-    monkeypatch.setattr(agent_mod, "resolve_plugin", lambda cli: FastCommandCodePlugin())
-    monkeypatch.setattr(terminal_mod, "resolve_plugin", lambda cli: FastCommandCodePlugin())
     monkeypatch.setattr(session_service_mod, "resolve_plugin", lambda cli: FastCommandCodePlugin())
 
 
-def _setup(tmp_path, monkeypatch):
-    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
+def _setup(tmp_path):
     worktree_dir = tmp_path / "data" / "projects" / "p1" / "worktrees" / "ma-1"
     worktree_dir.mkdir(parents=True)
 
@@ -99,8 +85,8 @@ def _setup(tmp_path, monkeypatch):
     return worktree_dir
 
 
-def test_agent_create_prints_id_last(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_agent_create_prints_id_last(tmp_path, cli_daemon):
+    _setup(tmp_path)
     result = runner.invoke(
         app, ["agent", "create", "ma-1", "--prompt", "Add a README file"]
     )
@@ -119,14 +105,14 @@ def test_agent_create_prints_id_last(tmp_path, monkeypatch):
         store.close()
 
 
-def test_agent_create_missing_worktree_fails(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_agent_create_missing_worktree_fails(tmp_path, cli_daemon):
+    _setup(tmp_path)
     result = runner.invoke(app, ["agent", "create", "nope"])
     assert result.exit_code == 2
 
 
-def test_agent_send_and_output(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_agent_send_and_output(tmp_path, cli_daemon):
+    _setup(tmp_path)
     created = runner.invoke(app, ["agent", "create", "ma-1"])
     session_id = created.stdout.strip().splitlines()[-1]
 
@@ -137,8 +123,8 @@ def test_agent_send_and_output(tmp_path, monkeypatch):
     assert "sent-marker" in out.stdout
 
 
-def test_agent_terminate_blocks_main_session(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_agent_terminate_blocks_main_session(tmp_path, cli_daemon):
+    _setup(tmp_path)
     store = Store()
     try:
         store.conn.execute(
@@ -156,8 +142,8 @@ def test_agent_terminate_blocks_main_session(tmp_path, monkeypatch):
     assert result.exit_code == 2
 
 
-def test_terminal_create_prints_id_last(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_terminal_create_prints_id_last(tmp_path, cli_daemon):
+    _setup(tmp_path)
     result = runner.invoke(app, ["terminal", "create", "ma-1"])
     assert result.exit_code == 0
     last = result.stdout.strip().splitlines()[-1]
@@ -175,8 +161,8 @@ def test_terminal_create_prints_id_last(tmp_path, monkeypatch):
         store.close()
 
 
-def test_agent_create_prompt_file(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_agent_create_prompt_file(tmp_path, cli_daemon):
+    _setup(tmp_path)
     prompt_file = tmp_path / "task.txt"
     prompt_file.write_text("Build the login page", encoding="utf-8")
     result = runner.invoke(
@@ -194,8 +180,8 @@ def test_agent_create_prompt_file(tmp_path, monkeypatch):
         store.close()
 
 
-def test_agent_create_with_mode(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_agent_create_with_mode(tmp_path, cli_daemon):
+    _setup(tmp_path)
     mode = add_mode(name="planner", cli="command-code", context="Plan first. Write no code.")
     result = runner.invoke(
         app, ["agent", "create", "ma-1", "--mode", "planner", "--prompt", "Design auth"]
@@ -215,8 +201,8 @@ def test_agent_create_with_mode(tmp_path, monkeypatch):
     assert "Plan first. Write no code." in prompt_text
 
 
-def test_agent_create_unknown_mode_dies(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_agent_create_unknown_mode_dies(tmp_path, cli_daemon):
+    _setup(tmp_path)
     result = runner.invoke(app, ["agent", "create", "ma-1", "--mode", "nope"])
     assert result.exit_code == 2
     assert "not found" in result.stderr
@@ -227,12 +213,11 @@ class NeverReadyPlugin(FastCommandCodePlugin):
         return ReadySignal(sentinel="NEVER-SENTINEL", fallback_ms=50)
 
 
-def test_agent_create_warns_when_ready_sentinel_missing(tmp_path,monkeypatch):
-    _setup(tmp_path, monkeypatch)
-    import orqa.cli.agent as agent_mod
+def test_agent_create_warns_when_ready_sentinel_missing(tmp_path, cli_daemon, monkeypatch):
+    _setup(tmp_path)
+    import orqa.agents.session_service as session_service_mod
 
-    monkeypatch.setattr(agent_mod, "resolve_plugin", lambda cli:
-    NeverReadyPlugin())
+    monkeypatch.setattr(session_service_mod, "resolve_plugin", lambda cli: NeverReadyPlugin())
     result = runner.invoke(app, ["agent", "create", "ma-1"])
     assert result.exit_code == 0
     assert "did not signal ready" in result.stderr
@@ -265,8 +250,8 @@ def _plain_session():
     )
 
 
-def test_terminate_session_reports_survivor(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_terminate_session_reports_survivor(tmp_path, cli_daemon):
+    _setup(tmp_path)
     store = Store()
     try:
         session = _plain_session()
@@ -278,8 +263,7 @@ def test_terminate_session_reports_survivor(tmp_path, monkeypatch):
         store.close()
 
 
-def test_get_output_clamps_lines(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
+def test_get_output_clamps_lines(tmp_path, cli_daemon):
     t = _RecTmux()
     get_output(t, _plain_session(), lines=0)
     assert t.seen.lines == 1

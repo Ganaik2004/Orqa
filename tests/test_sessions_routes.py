@@ -194,3 +194,18 @@ def test_terminate_main_session_is_400(tmp_path, tmux):
     store.add_session(_session(is_main=True))
     response = client.post("/api/sessions/ma-1-a-00112233/terminate")
     assert response.status_code == 400
+
+
+def test_rename_session(tmp_path, tmux):
+    client, store = _client(tmp_path, tmux)
+    store.add_session(_session())
+    response = client.post("/api/sessions/ma-1-a-00112233/rename", json={"name": "New Name"})
+    assert response.status_code == 200
+    assert response.json() == {"renamed": "ma-1-a-00112233", "name": "New Name"}
+    assert store.get_session("ma-1-a-00112233").name == "New Name"
+
+
+def test_rename_unknown_session_is_404(tmp_path, tmux):
+    client, _ = _client(tmp_path, tmux)
+    response = client.post("/api/sessions/ghost/rename", json={"name": "X"})
+    assert response.status_code == 404

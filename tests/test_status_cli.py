@@ -1,6 +1,5 @@
 import json
 
-import pytest
 from typer.testing import CliRunner
 
 from orqa.__main__ import app
@@ -9,11 +8,6 @@ from orqa.store.store import Store
 from orqa.types import Channel, LifecycleState, Project, Session, SessionType, Worktree
 
 runner = CliRunner()
-
-
-@pytest.fixture(autouse=True)
-def _isolated_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
 
 
 def _seed(store, sid, project_id="p1", worktree_id="ma-1", state=LifecycleState.WORKING):
@@ -27,7 +21,7 @@ def _seed(store, sid, project_id="p1", worktree_id="ma-1", state=LifecycleState.
     )
 
 
-def _seed_project(store, pid="p1" , wid = "ma-1"):
+def _seed_project(store, pid="p1", wid="ma-1"):
     store.add_project(
         Project(
             id=pid, name=pid, path=f"/tmp/{pid}", prefix=pid[:2],
@@ -37,13 +31,10 @@ def _seed_project(store, pid="p1" , wid = "ma-1"):
     )
     store.add_worktree(
         Worktree(
-            id=wid, project_id=pid, branch="main",
-branch_is_placeholder=False,
+            id=wid, project_id=pid, branch="main", branch_is_placeholder=False,
             created_at="2026-11-30T00:00:00.000Z", sort_order=1.0,
         )
     )
-
-
 
 
 def test_state_icon_covers_every_state():
@@ -55,13 +46,13 @@ def test_state_icon_covers_every_state():
     assert "\x1b[2m" in state_icon(LifecycleState.WAITING_FOR_HUMAN)
 
 
-def test_status_empty():
+def test_status_empty(cli_daemon):
     result = runner.invoke(app, ["status"])
     assert result.exit_code == 0
     assert "No active sessions" in result.stdout
 
 
-def test_status_lists_sessions():
+def test_status_lists_sessions(cli_daemon):
     store = Store()
     try:
         _seed_project(store)
@@ -75,7 +66,7 @@ def test_status_lists_sessions():
     assert "ma-1-a-00998877 (exited)" in result.stdout
 
 
-def test_status_project_filter():
+def test_status_project_filter(cli_daemon):
     store = Store()
     try:
         _seed_project(store)
@@ -89,7 +80,7 @@ def test_status_project_filter():
     assert "ma-1-a-00998877" not in result.stdout
 
 
-def test_status_json():
+def test_status_json(cli_daemon):
     store = Store()
     try:
         _seed_project(store)
@@ -108,6 +99,7 @@ def test_status_bad_home_dies_cleanly(tmp_path, monkeypatch):
     blocker.write_text("x", encoding="utf-8")
     monkeypatch.setenv("ORQA_HOME", str(blocker / "sub"))
     result = runner.invoke(app, ["status"])
-    assert result.exit_code == 1
-    assert "Cannot create" in result.stderr
+    # no config.json readable -> the client says "daemon down" and exits 4, cleanly
+    assert result.exit_code == 4
+    assert "Daemon is not running" in result.stderr
     assert "Traceback" not in result.stderr

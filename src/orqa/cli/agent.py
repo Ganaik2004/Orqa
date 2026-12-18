@@ -1,25 +1,21 @@
 """`orqa agent ...` — create and drive AI agent sessions."""
 
+import time
 from pathlib import Path
 
 import typer
 
-from orqa.agents.registry import resolve_plugin
-from orqa.agents.session_service import (
-    get_output,
-    send_and_wait,
-    send_message,
-    spawn_agent_session,
-    terminate_session,
-)
-from orqa.cli.common import default_tmux, open_store, session_or_die
+from orqa.cli.client import get, post
+from orqa.cli.common import default_tmux
 from orqa.cli.output import die, print_json, print_table, success, warn
-from orqa.errors import CliError
-from orqa.proc.tmux import Tmux
-from orqa.store.store import Store
-from orqa.types import Channel, Session, SessionNameSource
+from orqa.types import Channel
 
 app = typer.Typer(name="agent", help="Manage AI agent sessions.")
+
+SETTLE_STATES = ("idle", "waiting_for_human")
+SETTLE_POLL_S = 0.5
+SPAWN_TIMEOUT_S = 30.0  # spawn waits for the plugin's ready signal (15 s fallback) + tmux startup
+
 
 def _resolve_prompt(prompt: str | None, prompt_file: str | None) -> str | None:
     if prompt_file is None:
@@ -37,36 +33,15 @@ def _parse_channel(raw: str) -> Channel:
         die(f"Unknown channel '{raw}' (use tmux or json).", 1)
 
 
-def create_agent(
-    store: Store,
-    tmux: Tmux,
-    *,
-    worktree_id: str,
-    prompt: str | None,
-    name: str | None,
-    channel: Channel,
-    model: str | None,
-    mode : str | None = None ,
-) -> Session:
-    """Create + spawn one subagent session (the injectable core of `agent create`)."""
-    try:
-        session, ready = spawn_agent_session(
-            store,
-            tmux,
-            worktree_id=worktree_id,
-            prompt=prompt,
-            name=name,
-            channel=channel,
-            model=model,
-            mode=mode,
-        )
-    except CliError as e:
-        die(e.message, int(e.exit_code))
-
-    plugin = resolve_plugin("command-code")
-    if plugin.get_ready_signal().sentinel is not None and not ready:
-        warn(f"Agent '{session.id}' did not signal ready within the timeout.")
-    return session
+def _wait_settled(session_id: str, timeout_ms: int) -> bool:
+    """Poll the session until it settles (idle / waiting_for_human) or the timeout runs out."""
+    deadline = time.monotonic() + timeout_ms / 1000
+    while time.monotonic() < deadline:
+        state = get(f"/sessions/{session_id}").json()["state"]
+        if state in SETTLE_STATES:
+            return True
+        time.sleep(SETTLE_POLL_S)
+    return False
 
 
 @app.command("create")
@@ -75,54 +50,48 @@ def create(
     prompt: str | None = typer.Option(None, "--prompt", help="Initial task for the agent."),
     prompt_file: str | None = typer.Option(None, "--prompt-file", help="Read the prompt from a file."),
     name: str | None = typer.Option(None, "--name", help="Display name."),
-    mode: str | None = typer.Option(None, "--mode", help="Mode id (accepted, optional in Phase 3)."),
+    mode: str | None = typer.Option(None, "--mode", help="Mode id."),
     model: str | None = typer.Option(None, "--model", help="Model override."),
     channel: str = typer.Option("tmux", "--channel", help="Channel: tmux or json."),
 ) -> None:
     prompt = _resolve_prompt(prompt, prompt_file)
     channel_enum = _parse_channel(channel)
 
-    store = open_store()
-    try:
-        session = create_agent(
-            store,
-            default_tmux(),
-            worktree_id=worktree_id,
-            prompt=prompt,
-            name=name,
-            channel=channel_enum,
-            model=model,
-            mode = mode
-        )
-    finally:
-        store.close()
+    body = post(
+        "/sessions",
+        {
+            "worktreeId": worktree_id,
+            "type": "agent",
+            "prompt": prompt,
+            "name": name,
+            "mode": mode,
+            "model": model,
+            "channel": channel_enum.value,
+        },
+        timeout=SPAWN_TIMEOUT_S,
+    ).json()
 
-    success(f"Created agent session: {session.name or session.id}")
-    print(session.id)
+    if body.get("readySignal") and not body["ready"]:
+        warn(f"Agent '{body['id']}' did not signal ready within the timeout.")
+
+    success(f"Created agent session: {body['name'] or body['id']}")
+    print(body["id"])
 
 
 @app.command("send")
 def send(
     session_id: str = typer.Argument(..., help="Session id."),
     message: str = typer.Argument(..., help="Message to deliver."),
-    wait: bool = typer.Option(False, "--wait", help="Block until the agent is ready again."),
+    wait: bool = typer.Option(False, "--wait", help="Block until the agent settles again."),
     timeout: int = typer.Option(60_000, "--timeout", help="Milliseconds to wait (with --wait)."),
     queue: bool = typer.Option(False, "--queue", help="Accepted for parity; no effect on tmux."),
 ) -> None:
-    store = open_store()
-    try:
-        session = session_or_die(store, session_id)
-        plugin = resolve_plugin("command-code")
-        tmux = default_tmux()
-        if wait:
-            ready = send_and_wait(tmux, session, plugin, message, timeout_ms=timeout)
-            if not ready:
-                warn("The agent did not signal ready within the timeout.")
-            print(get_output(tmux, session))
-        else:
-            send_message(tmux, session, message)
-    finally:
-        store.close()
+    post(f"/sessions/{session_id}/send", {"data": message})
+
+    if wait:
+        if not _wait_settled(session_id, timeout):
+            warn("The agent did not signal ready within the timeout.")
+        print(get(f"/sessions/{session_id}/output", lines=50).json()["output"])
 
 
 @app.command("output")
@@ -130,38 +99,26 @@ def output(
     session_id: str = typer.Argument(..., help="Session id."),
     lines: int = typer.Option(100, "--lines", help="Number of lines to read."),
 ) -> None:
-    store = open_store()
-    try:
-        session = session_or_die(store, session_id)
-        out = get_output(default_tmux(), session, lines)
-    finally:
-        store.close()
-    print(out)
+    print(get(f"/sessions/{session_id}/output", lines=lines).json()["output"])
 
 
 @app.command("attach")
 def attach(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    store = open_store()
-    try:
-        session = session_or_die(store, session_id)
-    finally:
-        store.close()
-    default_tmux().attach_session(session.tmux_name)
+    """Attach stays local: it is your terminal joining the tmux socket, not a daemon job."""
+    session = get(f"/sessions/{session_id}").json()
+    default_tmux().attach_session(session["tmuxName"])
 
 
 @app.command("terminate")
 def terminate(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    store = open_store()
-    try:
-        session = session_or_die(store, session_id)
-        if session.is_main:
-            die("Cannot terminate the main session — create another session first.", 2)
-        survived = terminate_session(store, default_tmux(), session)
-    finally:
-        store.close()
+    session = get(f"/sessions/{session_id}").json()
+    if session["isMain"]:
+        die("Cannot terminate the main session — create another session first.", 2)
 
-    if survived:
-        warn(f"Tmux session '{session.tmux_name}' survived the kill — check it manually.")
+    body = post(f"/sessions/{session_id}/terminate").json()
+
+    if body["survived"]:
+        warn(f"Tmux session '{session['tmuxName']}' survived the kill — check it manually.")
     success(f"Terminated session: {session_id}")
 
 
@@ -170,21 +127,14 @@ def ls(
     worktree: str | None = typer.Option(None, "--worktree", help="Filter by worktree id."),
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = open_store()
-    try:
-        if worktree is not None:
-            sessions = store.get_sessions_for_worktree(worktree)
-        else:
-            sessions = []
-            for p in store.get_all_projects():
-                sessions.extend(store.get_sessions_for_project(p.id))
-    finally:
-        store.close()
+    sessions = get("/sessions").json()
+    if worktree is not None:
+        sessions = [s for s in sessions if s["worktreeId"] == worktree]
 
     if json:
-        print_json([s.to_wire() for s in sessions])
+        print_json(sessions)
 
-    rows = [[s.id, s.name or "", s.worktree_id or "", s.type.value, s.state.value] for s in sessions]
+    rows = [[s["id"], s["name"] or "", s["worktreeId"] or "", s["type"], s["state"]] for s in sessions]
     print_table(["ID", "Name", "Worktree", "Type", "State"], rows)
 
 
@@ -193,25 +143,18 @@ def info(
     session_id: str = typer.Argument(..., help="Session id."),
     json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
 ) -> None:
-    store = open_store()
-    try:
-        session = store.get_session(session_id)
-    finally:
-        store.close()
-
-    if session is None:
-        die(f"Session '{session_id}' not found.", 2)
+    session = get(f"/sessions/{session_id}").json()
 
     if json:
-        print_json(session.to_wire())
+        print_json(session)
 
     rows = [
-        ["ID", session.id],
-        ["Name", session.name or ""],
-        ["Worktree", session.worktree_id or ""],
-        ["Type", session.type.value],
-        ["State", session.state.value],
-        ["Tmux", session.tmux_name],
+        ["ID", session["id"]],
+        ["Name", session["name"] or ""],
+        ["Worktree", session["worktreeId"] or ""],
+        ["Type", session["type"]],
+        ["State", session["state"]],
+        ["Tmux", session["tmuxName"]],
     ]
     print_table(["Field", "Value"], rows)
 
@@ -221,11 +164,5 @@ def rename(
     session_id: str = typer.Argument(..., help="Session id."),
     name: str = typer.Argument(..., help="New display name."),
 ) -> None:
-    store = open_store()
-    try:
-        session_or_die(store, session_id)
-        # USER, never the default None — the store's default CLEARS nameSource.
-        store.rename_session(session_id, name, SessionNameSource.USER)
-    finally:
-        store.close()
+    post(f"/sessions/{session_id}/rename", {"name": name})
     success(f"Renamed session: {session_id}")
