@@ -1,3 +1,4 @@
+import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -131,3 +132,65 @@ def test_terminate_alive_session(tmp_path, tmux):
     assert response.status_code == 200
     assert response.json() == {"survived": False}
     assert store.get_session("ma-1-a-00112233").state is LifecycleState.DONE
+
+
+
+
+
+def _git_repo(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-b", "main", str(repo)],
+check=True, capture_output=True)
+    (repo / "README.md").write_text("hi", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True,
+capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"],
+check=True, capture_output=True)
+    return repo
+
+
+def test_spawn_terminal_end_to_end(tmp_path, tmux):
+    repo = _git_repo(tmp_path)
+    client, store = _client(tmp_path, tmux)
+    assert client.post("/api/projects", json={"path": str(repo),
+"name": "demo"}).status_code == 200
+    wt = client.post("/api/worktrees", json={"projectId": "demo",
+"prompt": "add login"}).json()
+
+    response = client.post(
+        "/api/sessions", json={"worktreeId": wt["id"], "type":
+"terminal", "name": "shell"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["type"] == "terminal"
+
+    session = store.get_session(body["id"])
+    assert session.state is LifecycleState.WORKING
+    assert tmux.has_session(session.tmux_name)
+
+
+def test_spawn_agent_without_binary_is_400(tmp_path, tmux,
+monkeypatch):
+    repo = _git_repo(tmp_path)
+    client, store = _client(tmp_path, tmux)
+    assert client.post("/api/projects", json={"path": str(repo),
+"name": "demo"}).status_code == 200
+    wt = client.post("/api/worktrees", json={"projectId": "demo",
+"prompt": "add login"}).json()
+
+    monkeypatch.setenv("PATH", "")
+    response = client.post(
+        "/api/sessions", json={"worktreeId": wt["id"], "type":
+"agent", "prompt": "hello"}
+    )
+    assert response.status_code == 400
+    assert "not found on PATH" in response.json()["detail"]
+
+
+def test_terminate_main_session_is_400(tmp_path, tmux):
+    client, store = _client(tmp_path, tmux)
+    store.add_session(_session(is_main=True))
+    response = client.post("/api/sessions/ma-1-a-00112233/terminate")
+    assert response.status_code == 400

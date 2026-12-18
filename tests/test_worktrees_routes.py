@@ -104,3 +104,26 @@ def test_create_unknown_project_is_404(tmp_path, tmux):
     client, _ = _client(tmp_path, tmux)
     response = client.post("/api/worktrees", json={"projectId": "ghost", "prompt": "x"})
     assert response.status_code == 404
+
+def test_rename_and_done_and_remove(tmp_path, tmux):
+    client, store = _client(tmp_path, tmux)
+    _seed_worktree(store, "ma-1")
+
+    renamed = client.post("/api/worktrees/ma-1/rename",
+json={"name": "New Name"})
+    assert renamed.status_code == 200
+    assert renamed.json()["name"] == "New Name"
+
+    done = client.post("/api/worktrees/ma-1/done")
+    assert done.status_code == 200
+
+    removed = client.delete("/api/worktrees/ma-1")
+    assert removed.status_code == 200
+    assert client.get("/api/worktrees/ma-1").status_code == 404
+
+
+def test_rename_unknown_is_404(tmp_path, tmux):
+    client, store = _client(tmp_path, tmux)
+    response = client.post("/api/worktrees/ghost/rename",
+json={"name": "X"})
+    assert response.status_code == 404

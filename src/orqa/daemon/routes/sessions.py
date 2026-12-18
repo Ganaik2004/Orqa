@@ -1,19 +1,26 @@
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from orqa.agents.session_service import (
-    get_output,
-    list_sessions,
-    send_message,
-    terminate_session,
-)
+from orqa.agents.session_service import get_output, list_sessions, send_message, spawn_agent_session, spawn_plain_terminal, terminate_session
+from orqa.daemon.routes.errors import raise_http
+from orqa.errors import CliError
 from orqa.proc.tmux import TmuxError
+from orqa.types import Channel
 
 router = APIRouter(prefix="/sessions" , tags = ["sessions"])
 
 class SendBody(BaseModel):
     data : str 
     sendEnter : bool = True
+
+class SpawnBody(BaseModel):
+    worktreeId: str
+    type: str = "agent"
+    prompt: str | None = None
+    name: str | None = None
+    mode: str | None = None
+    model: str | None = None
+    channel: str = "tmux"
 
 def _session_or_404(store , session_id : str):
     session = store.get_session(session_id)
@@ -51,8 +58,80 @@ def sessions_output(request: Request, session_id: str, lines: int = 100) -> dict
 @router.post("/{session_id}/terminate")
 def sessions_terminate(request: Request, session_id: str) -> dict:
     session = _session_or_404(request.app.state.store, session_id)
+    if session.is_main:
+            raise HTTPException(
+                status_code=400, detail="Cannot terminate the main session — create another session first."
+            )
     try:
         survived = terminate_session(request.app.state.store,request.app.state.tmux, session)
     except TmuxError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     return {"survived": survived}
+
+
+@router.post("")
+def sessions_spawn(request : Request , body : SpawnBody) -> dict:
+    try:
+        channel = Channel(body.channel)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Unknown channel '{body.channel}' (use tmux or json).") from None
+
+    if body.type == "terminal":
+        try:
+            session = spawn_plain_terminal(
+                request.app.state.store,
+                request.app.state.tmux,
+                worktree_id=body.worktreeId,
+                name=body.name,
+            )
+        except CliError as e:
+            raise_http(e)
+        return session.to_wire()
+
+    if body.type != "agent":
+        raise HTTPException(status_code=400, detail=f"Unknown session type '{body.type}'.")
+
+    try:
+        session, ready = spawn_agent_session(
+            request.app.state.store,
+            request.app.state.tmux,
+            worktree_id=body.worktreeId,
+            prompt=body.prompt,
+            name=body.name,
+            channel=channel,
+            model=body.model,
+            mode=body.mode,
+        )
+    except CliError as e:
+        raise_http(e)
+    return {**session.to_wire(), "ready": ready}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

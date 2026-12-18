@@ -4,25 +4,20 @@ from pathlib import Path
 
 import typer
 
-from orqa.agents.modes import resolve_mode
-from orqa.agents.prompt_builder import build_prompt
 from orqa.agents.registry import resolve_plugin
 from orqa.agents.session_service import (
-    SpawnOptions,
-    create_session,
     get_output,
     send_and_wait,
     send_message,
-    spawn_session,
+    spawn_agent_session,
     terminate_session,
 )
-from orqa.cli.common import default_tmux, open_store, session_or_die, worktree_or_die
+from orqa.cli.common import default_tmux, open_store, session_or_die
 from orqa.cli.output import die, print_json, print_table, success, warn
-from orqa.git_utils.worktree_service import worktree_path
+from orqa.errors import CliError
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
-from orqa.timeutil import now_iso
-from orqa.types import Channel, LifecycleState, Session, SessionNameSource, SessionType
+from orqa.types import Channel, Session, SessionNameSource
 
 app = typer.Typer(name="agent", help="Manage AI agent sessions.")
 
@@ -54,56 +49,23 @@ def create_agent(
     mode : str | None = None ,
 ) -> Session:
     """Create + spawn one subagent session (the injectable core of `agent create`)."""
-    worktree = worktree_or_die(store, worktree_id)
-    project = store.get_project(worktree.project_id)
-    if project is None:
-        die(f"Project '{worktree.project_id}' not found.", 2)
-
-    mode_obj = None
-    if mode is not None:
-        mode_obj = resolve_mode(mode)
-        if mode_obj is None:
-            die(f"Mode '{mode}' not found. Run 'orqa mode ls' to see available  modes." , 2)
-    
-    siblings = store.get_sessions_for_worktree(worktree_id)
-    built = build_prompt(
-        project=project, 
-        worktree=worktree,
-        mode_context=mode_obj.context if mode_obj else None,
-        user_prompt=prompt,
-        sibling_sessions=siblings
-    )
-    plugin = resolve_plugin("command-code")  # Phase 3: every agent is Command Code
-    session = create_session(
-        store,
-        project_id=project.id,
-        worktree_id=worktree_id,
-        session_type=SessionType.AGENT,
-        is_main=False,
-        channel=channel,
-        plugin=plugin,
-        prompt=prompt,
-        name=name,
-        mode_id= mode_obj.id if mode_obj else None,
-        model=model,
-    )
-    result = spawn_session(
-        SpawnOptions(
-            tmux=tmux,
-            session=session,
-            plugin=plugin,
-            cwd=worktree_path(project.id, worktree_id),
-            system_prompt=built.system_prompt,
-            task_prompt=built.task_prompt,
+    try:
+        session, ready = spawn_agent_session(
+            store,
+            tmux,
+            worktree_id=worktree_id,
+            prompt=prompt,
+            name=name,
+            channel=channel,
             model=model,
+            mode=mode,
         )
-    )
+    except CliError as e:
+        die(e.message, int(e.exit_code))
 
-    ready = plugin.get_ready_signal()
-    if  ready.sentinel is not None and not result.ready:
+    plugin = resolve_plugin("command-code")
+    if plugin.get_ready_signal().sentinel is not None and not ready:
         warn(f"Agent '{session.id}' did not signal ready within the timeout.")
-
-    store.update_session_state(session.id, LifecycleState.WORKING, None,now_iso())
     return session
 
 

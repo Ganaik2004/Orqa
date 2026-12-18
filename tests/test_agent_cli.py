@@ -67,11 +67,13 @@ def _isolated_tmux(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _fast_plugin(monkeypatch):
+    import orqa.agents.session_service as session_service_mod
     import orqa.cli.agent as agent_mod
     import orqa.cli.terminal as terminal_mod
 
     monkeypatch.setattr(agent_mod, "resolve_plugin", lambda cli: FastCommandCodePlugin())
     monkeypatch.setattr(terminal_mod, "resolve_plugin", lambda cli: FastCommandCodePlugin())
+    monkeypatch.setattr(session_service_mod, "resolve_plugin", lambda cli: FastCommandCodePlugin())
 
 
 def _setup(tmp_path, monkeypatch):

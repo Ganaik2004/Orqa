@@ -4,9 +4,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from orqa.agents.context import build_orqa_env
+from orqa.agents.modes import resolve_mode
 from orqa.agents.plugin import AgentPlugin, ComposePromptInput, LaunchConfig
-from orqa.agents.registry import ensure_binary_on_path
+from orqa.agents.prompt_builder import build_prompt
+from orqa.agents.registry import ensure_binary_on_path, resolve_plugin
+from orqa.errors import CliError, NotFoundError
 from orqa.git_utils.slugify import slugify
+from orqa.git_utils.worktree_service import worktree_path
 from orqa.proc.tmux import CapturePaneOptions, NewSessionOptions, Tmux, TmuxError
 from orqa.session_id import generate_session_id, tmux_name_for_session
 from orqa.store.store import Store, data_home
@@ -301,3 +305,113 @@ def list_sessions(store: Store, project_id: str | None) -> list[Session]:
     for project in store.get_all_projects():
         sessions.extend(store.get_sessions_for_project(project.id))
     return sessions
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def spawn_agent_session(
+        store : Store ,
+        tmux : Tmux , 
+        * ,
+        worktree_id : str ,
+        prompt : str | None,
+        name : str | None , 
+        channel : Channel , 
+        model : str | None , 
+        mode : str | None = None, 
+) -> tuple[Session , bool]:
+    worktree = store.get_worktree(worktree_id)
+    if worktree is None:
+        raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+    project = store.get_project(worktree.project_id)
+    if project is None:
+        raise NotFoundError(f"Project '{worktree.project_id}' not found.")
+
+    mode_obj = None
+    if mode is not None:
+        mode_obj = resolve_mode(mode)
+        if mode_obj is None:
+            raise NotFoundError(f"Mode '{mode}' not found.")
+
+    siblings = store.get_sessions_for_worktree(worktree_id)
+    built = build_prompt(
+        project=project,
+        worktree=worktree,
+        mode_context=mode_obj.context if mode_obj else None,
+        user_prompt=prompt,
+        sibling_sessions=siblings,
+    )
+
+    plugin = resolve_plugin("command-code")
+    session = create_session(
+        store,
+        project_id=project.id,
+        worktree_id=worktree_id,
+        session_type=SessionType.AGENT,
+        is_main=False,
+        channel=channel,
+        plugin=plugin,
+        prompt=prompt,
+        name=name,
+        mode_id=mode_obj.id if mode_obj else None,
+        model=model,
+    )
+
+    try :
+        result = spawn_session(
+             SpawnOptions(
+                    tmux=tmux,
+                    session=session,
+                    plugin=plugin,
+                    cwd=worktree_path(project.id, worktree_id),
+                    system_prompt=built.system_prompt,
+                    task_prompt=built.task_prompt,
+                    model=model,
+                )
+        )
+    except ValueError as e:
+        raise CliError(str(e)) from e 
+    store.update_session_state(session.id , LifecycleState.WORKING,
+  None, now_iso())
+    return session , result.ready
+
+
+
+def spawn_plain_terminal(
+        store: Store, tmux: Tmux, *, worktree_id: str, name: str | None
+    ) -> Session:
+        worktree = store.get_worktree(worktree_id)
+        if worktree is None:
+            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+        project = store.get_project(worktree.project_id)
+        if project is None:
+            raise NotFoundError(f"Project '{worktree.project_id}' not  found.")
+        plugin = resolve_plugin("command-code")
+        session = create_session(
+            store,
+            project_id=project.id,
+            worktree_id=worktree_id,
+            session_type=SessionType.TERMINAL,
+            is_main=False,
+            channel=Channel.TMUX,
+            plugin=plugin,
+            name=name,
+        )
+        spawn_terminal(tmux, session, worktree_path(project.id,
+  worktree_id))
+        store.update_session_state(session.id, LifecycleState.WORKING,
+  None, now_iso())
+        return session
+
+
+

@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from orqa.daemon.routes.errors import raise_http
 from orqa.errors import CliError
+from orqa.git_utils.worktree_service import normalize_worktree_name, remove_worktree_record
 from orqa.services.worktree_service import create_worktree, get_worktree, list_worktrees
 
 router = APIRouter(prefix="/worktrees", tags=["worktrees"])
@@ -14,6 +15,9 @@ class WorktreeCreateBody(BaseModel):
     base : str | None = None
     branch  : str | None = None
     prompt : str | None = None
+
+class WorktreeRenameBody(BaseModel):
+    name : str
 
 @router.get("")
 def worktrees_list(request: Request, project: str | None = None) ->list[dict]:
@@ -43,3 +47,29 @@ def worktrees_info(request: Request, worktree_id: str) -> dict:
     if worktree is None:
         raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
     return worktree.to_wire()
+
+@router.delete("/{worktree_id}")
+def worktree_remove(request : Request , worktree_id : str , purge : bool = False) -> dict:
+    worktree = get_worktree(request.app.state.store, worktree_id)
+    if worktree is None:
+        raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
+    try:
+        remove_worktree_record(request.app.state.store, worktree, purge)
+    except CliError as e:
+        raise_http(e)
+    return {"removed": worktree_id}
+
+@router.post("/{worktree_id}/rename")
+def worktrees_rename(request: Request, worktree_id: str, body: WorktreeRenameBody) -> dict:
+    if get_worktree(request.app.state.store, worktree_id) is None:
+        raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
+    value = normalize_worktree_name(body.name)
+    request.app.state.store.rename_worktree(worktree_id, value)
+    return {"renamed": worktree_id, "name": value}
+
+
+@router.post("/{worktree_id}/done")
+def worktrees_done(request: Request, worktree_id: str) -> dict:
+    if get_worktree(request.app.state.store, worktree_id) is None:
+        raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
+    return {"done": worktree_id}
