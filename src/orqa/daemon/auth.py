@@ -3,10 +3,10 @@ import hashlib
 import hmac
 import json
 import secrets
-import time
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
+
 from orqa.timeutil import now_ms
 
 BROWSER_TTL_MS = 7 * 24 * 60 * 60 * 1000
