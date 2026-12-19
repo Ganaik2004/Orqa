@@ -2,15 +2,7 @@ import base64
 import hashlib
 import hmac
 
-from orqa.daemon.auth import (
-    BROWSER_TTL_MS,
-    TokenScope,
-    VerifyReason,
-    mint_token,
-    new_secret,
-    now_ms,
-    verify_token,
-)
+from orqa.daemon.auth import BROWSER_TTL_MS, AuthState, TokenScope, VerifyReason, mint_token, new_secret, now_ms, verify_token
 
 
 def _hand_sign(text: bytes, secret: str) -> str:
@@ -140,3 +132,23 @@ def test_unknown_scope_is_malformed():
     secret = new_secret()
     result = verify_token(_hand_sign(b'{"iat":1,"scope":"admin"}', secret), secret, browser_epoch=0)
     assert result.reason == VerifyReason.MALFORMED
+
+def test_auth_state_mints_with_its_own_secret_and_epoch():
+    auth = AuthState(new_secret(), browser_epoch=5)
+    token = auth.mint(TokenScope.BROWSER)
+    result = auth.verify(token)
+    assert result.ok is True
+    assert result.payload["epoch"] == 5
+
+
+def test_auth_state_verify_uses_the_held_secret():
+    auth = AuthState(new_secret(), browser_epoch=0)
+    token = auth.mint(TokenScope.CLI)
+    stranger = AuthState(new_secret(), browser_epoch=0)
+    assert stranger.verify(token).reason == VerifyReason.INVALID_SIGNATURE
+
+
+def test_auth_state_mint_can_cap_expiry():
+    auth = AuthState(new_secret(), browser_epoch=0)
+    token = auth.mint(TokenScope.BROWSER, exp_ms=now_ms() - 1000)
+    assert auth.verify(token).reason == VerifyReason.EXPIRED

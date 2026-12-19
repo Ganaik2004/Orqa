@@ -29,6 +29,7 @@ class VerifyResult:
 
 
 
+
 def new_secret() -> str :
     return secrets.token_hex(32)
 
@@ -86,6 +87,17 @@ def mint_token(scope : TokenScope , secret : str , browser_epoch  : int = 0 , ex
     return _mint_payload(payload , secret)
 
 
+
+class AuthState:
+    def __init__(self , secret : str , browser_epoch : int):
+        self.secret = secret
+        self.browser_epoch = browser_epoch
+
+    def mint(self, scope: TokenScope, exp_ms: int | None = None) -> str:
+        return mint_token(scope, self.secret, self.browser_epoch, exp_ms)
+
+    def verify(self, token: str) -> VerifyResult:
+        return verify_token(token, self.secret, self.browser_epoch)
 
 
 
