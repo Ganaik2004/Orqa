@@ -61,6 +61,7 @@ async def auth_middleware(request : Request , call_next):
         return JSONResponse({"detail": "Not authenticated."}, status_code=401)
 
     request.state.auth_payload = result.payload
+    request.state.auth_token_id = token.split(".", 1)[0]
     return await call_next(request)
 
 

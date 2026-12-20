@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from orqa.daemon.auth import BROWSER_TTL_MS, AuthState, TokenScope
+from orqa.daemon.config import load_config, save_config
 from orqa.timeutil import now_ms
 
 router = APIRouter()
@@ -108,6 +109,38 @@ def logout() -> JSONResponse:
     )
     return response
 
-    
-    
+@router.get("/auth/sessions")
+def auth_sessions(request: Request) -> dict:
+    auth: AuthState | None = request.app.state.auth
+    if auth is None:
+        raise HTTPException(status_code=503, detail="authentication is not configured")
+    sessions = [
+        {"tokenId": s.token_id, "issuedAt": s.issued_at, "expiresAt": s.expires_at}
+        for s in auth.active_browser_sessions()
+    ]
+    return {
+        "sessions": sessions,
+        "currentTokenId": getattr(request.state, "auth_token_id", None),
+    }
+
+
+@router.post("/auth/sessions/{token_id}/revoke")
+def revoke_session(token_id: str, request: Request) -> dict:
+    auth: AuthState | None = request.app.state.auth
+    if auth is None:
+        raise HTTPException(status_code=503, detail="authentication is not configured")
+    if not auth.revoke_session(token_id):
+        raise HTTPException(status_code=404, detail="session not found")
+    return {"ok": True}
+
+
+@router.post("/auth/revoke-browser")
+def revoke_browser(request: Request) -> dict:
+    auth: AuthState | None = request.app.state.auth
+    if auth is None:
+        raise HTTPException(status_code=503, detail="authentication is not configured")
+    new_epoch = auth.revoke_all()
+    save_config({**load_config(), "browserEpoch": new_epoch})
+    return {"ok": True, "browserEpoch": new_epoch}
+
 
