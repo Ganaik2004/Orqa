@@ -1,1 +1,1 @@
-Thsi is the Local AI Agent
+This is the local first coding agent .
