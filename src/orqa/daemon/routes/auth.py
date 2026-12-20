@@ -1,6 +1,7 @@
 import secrets
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from orqa.daemon.auth import BROWSER_TTL_MS, AuthState, TokenScope
 from orqa.timeutil import now_ms
@@ -8,6 +9,8 @@ from orqa.timeutil import now_ms
 router = APIRouter()
 
 CODE_TTL_MS = 5 * 60 * 1000
+COOKIE_NAME = "orqa-session"
+BROWSER_MAX_AGE_S = 7 * 24 * 60 * 60
 
 class OneTimeCodeStore:
     def __init__(self) -> None:
@@ -52,13 +55,59 @@ def login(request : Request) -> dict:
 
 
 @router.post("/auth/browser")
-def browser_login(request : Request , body : dict) -> dict:
+def browser_login(request : Request , body : dict) -> JSONResponse:
     auth : AuthState | None = request.app.state.auth
+
     if auth is None :
         raise HTTPException(status_code=503 , detail = "authentication is not configured")
+    
     code = body.get("code")
+
     if not isinstance(code, str) or not request.app.state.codes.redeem(code):
             raise HTTPException(status_code=401, detail="invalid or expired code")
-    return {"token": auth.mint(TokenScope.BROWSER), "expiresInMs": BROWSER_TTL_MS}
+
+    response = JSONResponse({"ok": True, "expiresInMs": BROWSER_TTL_MS})
+
+    response.set_cookie(
+        COOKIE_NAME , 
+        auth.mint(TokenScope.BROWSER),
+        max_age=BROWSER_MAX_AGE_S,
+        httponly=True,
+        samesite="strict",
+        path="/",)
+
+    return response
+
+
+def _token_from_request(request : Request) -> str | None:
+    token = _bearer_token(request)
+    if token is not None:
+        return token
+    cookie  = request.cookies.get(COOKIE_NAME)
+    return cookie or None
+
+@router.get("/auth/check")
+def check(request : Request) -> dict:
+    auth: AuthState | None = request.app.state.auth
+    if auth is None:
+        raise HTTPException(status_code=503, detail="authentication is not configured")
+    token = _token_from_request(request)
+    if token is None:
+        raise HTTPException(status_code=401, detail="not authenticated")
+    result = auth.verify(token)
+    if not result.ok:
+        raise HTTPException(status_code=401, detail="not authenticated")
+    return {"ok": True, "scope": result.payload["scope"]}
+
+
+@router.post("/auth/logout")
+def logout() -> JSONResponse:
+    response = JSONResponse({"ok": True})
+    response.set_cookie(
+        COOKIE_NAME, "", max_age=0, httponly=True, samesite="strict", path="/"
+    )
+    return response
+
+    
     
 
