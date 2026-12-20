@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 
 from orqa.daemon.auth import AuthState
+from orqa.daemon.routes.auth import OneTimeCodeStore
+from orqa.daemon.routes.auth import router as auth_router
 from orqa.daemon.routes.health import router as health_router
 from orqa.daemon.routes.modes import router as modes_router
 from orqa.daemon.routes.projects import router as projects_router
@@ -18,9 +20,11 @@ def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_a
     app.state.port = port
     app.state.started_at = started_at
     app.state.auth = auth
+    app.state.codes = OneTimeCodeStore()
     app.include_router(health_router)
     app.include_router(projects_router , prefix="/api")
     app.include_router(worktrees_router , prefix="/api")
     app.include_router(sessions_router, prefix="/api")
     app.include_router(modes_router, prefix="/api")
+    app.include_router(auth_router, prefix="/api")
     return app
