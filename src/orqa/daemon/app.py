@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from orqa.daemon.auth import AuthState
+from orqa.daemon.middleware import auth_middleware
 from orqa.daemon.routes.auth import OneTimeCodeStore
 from orqa.daemon.routes.auth import router as auth_router
 from orqa.daemon.routes.health import router as health_router
@@ -27,4 +28,5 @@ def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_a
     app.include_router(sessions_router, prefix="/api")
     app.include_router(modes_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
+    app.middleware("http")(auth_middleware)
     return app
