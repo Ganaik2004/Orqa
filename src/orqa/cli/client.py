@@ -16,6 +16,12 @@ _STATUS_TO_EXIT = {
 }
 
 
+def _auth_header() -> dict[str , str]:
+    token = load_config().get("cliToken")
+    if not token:
+        return {}
+    return {"Authorization" : f"Bearer {token}"}
+
 def daemon_url() -> str | None:
     raw = os.environ.get("ORQA_DAEMON_URL")
     if raw and raw.strip():
@@ -38,7 +44,8 @@ def _send(method : str , path : str , timeout: float | None = None, **kwargs) ->
         base_url=daemon_url_or_die() ,
         timeout=(timeout if timeout is not None else DAEMON_TIMEOUT_S),
     )
-    return client.request(method , f"/api{path}" , **kwargs)
+    headers = {**_auth_header() , **kwargs.pop("headers" , {})}
+    return client.request(method , f"/api{path}", headers= headers , **kwargs)
 
 
 def request(method : str , path : str , **kwargs) -> httpx.Response:
