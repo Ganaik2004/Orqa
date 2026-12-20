@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from orqa.daemon.app import build_app
 from orqa.daemon.auth import AuthState, TokenScope, new_secret
+from orqa.daemon.middleware import CSRF_HEADER
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
@@ -91,3 +92,66 @@ def test_without_auth_state_everything_passes(tmp_path):
     )
     client = TestClient(app)
     assert client.get("/api/projects").status_code == 200
+
+
+
+
+def test_cookie_post_without_csrf_header_is_403(client):
+    cookies = _browser_cookie(client)
+    response = client.post(
+        "/api/projects", cookies=cookies, json={"path": "/tmp/x", "name": "x"}
+    )
+    assert response.status_code == 403
+    assert "CSRF" in response.json()["detail"]
+
+
+def test_cookie_post_with_csrf_header_passes(client, tmp_path):
+    cookies = _browser_cookie(client)
+    response = client.post(
+        "/api/projects",
+        cookies=cookies,
+        headers={CSRF_HEADER: "1"},
+        json={"path": str(tmp_path), "name": "csrf-demo"},
+    )
+    assert response.status_code == 200
+
+
+def test_cookie_get_needs_no_csrf_header(client):
+    cookies = _browser_cookie(client)
+    assert client.get("/api/projects", cookies=cookies).status_code == 200
+
+
+def test_bearer_post_needs_no_csrf_header(client, tmp_path):
+    response = client.post(
+        "/api/projects",
+        headers=_cli_headers(client),
+        json={"path": str(tmp_path), "name": "bearer-write"},
+    )
+    assert response.status_code == 200
+
+
+def test_cross_site_write_blocked_even_with_csrf_header(client, monkeypatch):
+    monkeypatch.setenv("ORQA_ALLOWED_ORIGINS", "http://testserver")
+    cookies = _browser_cookie(client)
+    response = client.post(
+        "/api/projects",
+        cookies=cookies,
+        headers={
+            CSRF_HEADER: "1",
+            "Origin": "http://testserver",
+            "Sec-Fetch-Site": "cross-site",
+        },
+        json={"path": "/tmp/x", "name": "x"},
+    )
+    assert response.status_code == 403
+
+
+def test_same_site_write_blocked_even_with_csrf_header(client):
+    cookies = _browser_cookie(client)
+    response = client.post(
+        "/api/projects",
+        cookies=cookies,
+        headers={CSRF_HEADER: "1", "Sec-Fetch-Site": "same-site"},
+        json={"path": "/tmp/x", "name": "x"},
+    )
+    assert response.status_code == 403
