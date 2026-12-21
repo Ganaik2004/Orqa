@@ -1,6 +1,7 @@
 import { TopBar } from './components/layout/TopBar'
 import { LoginScreen } from './components/auth/LoginScreen'
 import { DaemonUnreachable } from './components/auth/DaemonUnreachable'
+import { LeftSidebar } from './components/layout/LeftSidebar'
 import { useAuth } from './hooks/useAuth'
 import './App.css'
 
@@ -42,6 +43,7 @@ function App() {
       <div className="app__body">
         <aside className="app__sidebar">
           <p className="app__sidebar-title">Projects</p>
+          <LeftSidebar />
         </aside>
         <main className="app__content">content</main>
       </div>

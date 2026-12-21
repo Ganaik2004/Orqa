@@ -1,0 +1,45 @@
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  font-size: var(--font-size-sm);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.status-dot--not_started {
+  color: var(--fg-muted);
+}
+
+.status-dot--working {
+  color: var(--accent);
+  animation: status-pulse 1.2s ease-in-out infinite;
+}
+
+.status-dot--idle {
+  color: var(--accent);
+  opacity: 0.6;
+}
+
+.status-dot--waiting_for_human {
+  color: var(--warning);
+}
+
+.status-dot--done {
+  color: var(--info);
+}
+
+.status-dot--exited {
+  color: var(--danger);
+}
+
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}

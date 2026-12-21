@@ -1,4 +1,5 @@
 import { ApiError } from './errors'
+import type { Project, Session, Worktree } from './types'
 
 // P6's gate: every browser write (non-GET) must carry this header, or the
 // daemon answers 403 before the route runs. GETs are exempt (safe methods).
@@ -62,4 +63,16 @@ export async function browserLogin(code: string): Promise<void> {
 // Clears the cookie (the daemon answers Set-Cookie with max-age 0).
 export async function logout(): Promise<void> {
   await request('/api/auth/logout', { method: 'POST' })
+}
+
+export async function listProjects(): Promise<Project[]> {
+  return request<Project[]>('/api/projects')
+}
+
+export async function listWorktrees(): Promise<Worktree[]> {
+  return request<Worktree[]>('/api/worktrees')
+}
+
+export async function listSessions(): Promise<Session[]> {
+  return request<Session[]>('/api/sessions')
 }
