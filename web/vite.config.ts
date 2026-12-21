@@ -1,9 +1,20 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.ts',
+    // vitest 5 forces NODE_ENV=production in workers, which makes react-dom
+    // load its production build (no `act`) and every render fail. Set it back
+    // BEFORE any module loads.
+    env: {
+      NODE_ENV: 'test',
+    },
+  },
   server: {
     host: true,
     port: 5173,
