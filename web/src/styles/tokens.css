@@ -1,0 +1,28 @@
+/* design tokens: every shared value lives here, named once */
+:root {
+    /* colors — ported from the vibe-station dark palette */
+    --bg-primary: #0d0d0d;
+    --bg-secondary: #181818;
+    --bg-card: #151515;
+    --fg-primary: #e5e5e5;
+    --fg-secondary: #a3a3a3;
+    --fg-muted: #828282;
+    --border-default: #262626;
+    --accent: #4ade80;
+
+    /* font sizes */
+    --font-size-sm: 12px;
+    --font-size-base: 14px;
+    --font-size-lg: 16px;
+
+    /* spacing scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+
+    /* rounding */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+}
