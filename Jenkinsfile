@@ -116,19 +116,19 @@ pipeline {
             }
         }
 
-        stage("Deploy") {
-            when {
-                branch 'main'
-            }
+        // stage("Deploy") {
+        //     when {
+        //         branch 'main'
+        //     }
 
-            environment {
-                DEPLOY_ROOT = "/opt/cicd-demo/python"
-            }
+        //     environment {
+        //         DEPLOY_ROOT = "/opt/cicd-demo/python"
+        //     }
 
-            steps {
-                sh 'bash scripts/deploy.sh'
-            }
-        }
+        //     steps {
+        //         sh 'bash scripts/deploy.sh'
+        //     }
+        // }
     }
 
     post {
