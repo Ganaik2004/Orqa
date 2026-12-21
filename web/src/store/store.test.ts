@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useServerStore } from './store'
 import type { Project, Session, Worktree } from '../api/types'
