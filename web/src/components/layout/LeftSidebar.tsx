@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useServerStore } from '../../store/store'
 import type { Session, Worktree } from '../../api/types'
 import { StatusDot } from '../shared/StatusDot'
@@ -39,10 +40,10 @@ export function LeftSidebar() {
   }
 
   const sessionRow = (s: Session) => (
-    <div key={s.id} className="sidebar__session">
+    <Link key={s.id} className="sidebar__session" to={`/session/${s.id}`}>
       <StatusDot state={s.state} />
       <span className="sidebar__session-name">{s.name ?? s.type}</span>
-    </div>
+    </Link>
   )
 
   return (
@@ -61,7 +62,9 @@ export function LeftSidebar() {
       )}
       {visibleProjects.map((project) => (
         <div key={project.id} className="sidebar__project">
-          <p className="sidebar__project-name">{project.name}</p>
+          <Link className="sidebar__project-name" to={`/project/${project.id}`}>
+            {project.name}
+          </Link>
           {(worktreesByProject.get(project.id) ?? []).map((wt) => (
             <div key={wt.id} className="sidebar__worktree">
               <p className="sidebar__worktree-name">{wt.name ?? wt.branch}</p>
