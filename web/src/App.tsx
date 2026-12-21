@@ -1,7 +1,28 @@
 import { TopBar } from './components/layout/TopBar'
+import { LoginScreen } from './components/auth/LoginScreen'
+import { useAuth } from './hooks/useAuth'
 import './App.css'
 
 function App() {
+  const { status, authed, loading, onLoginSuccess } = useAuth()
+
+  if (loading) {
+    return (
+      <div className="app">
+        <TopBar />
+      </div>
+    )
+  }
+
+  if (!authed) {
+    return (
+      <div className="app">
+        <TopBar loginStatus={status === 'unreachable' ? 'daemon unreachable' : undefined} />
+        <LoginScreen onSuccess={onLoginSuccess} />
+      </div>
+    )
+  }
+
   return (
     <div className="app">
       <TopBar />
