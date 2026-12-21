@@ -1,48 +1,25 @@
-import { useEffect, useState } from 'react'
-import { listProjects, listSessions, listWorktrees } from '../../api/client'
-import type { Project, Session, Worktree } from '../../api/types'
+import { useEffect } from 'react'
+import { useServerStore } from '../../store/store'
+import type { Session, Worktree } from '../../api/types'
 import { StatusDot } from '../shared/StatusDot'
 import './LeftSidebar.css'
 
 // The read-only map of the daemon's world: projects -> worktrees -> sessions,
-// each session carrying its lifecycle dot. No writes, no actions (P10), no
-// live updates (P8). Fetching lives here for now; module 10 moves the data
-// into the shared store.
+// each session carrying its lifecycle dot. The component owns NO data
+// anymore — it reads slices of the shared store and triggers `load` once on
+// mount. P8's live updates will write into the store behind its back, and
+// this component will not change.
 export function LeftSidebar() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [worktrees, setWorktrees] = useState<Worktree[]>([])
-  const [sessions, setSessions] = useState<Session[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  // State resets belong to the EVENT that triggers them, never to the
-  // effect — the effect's only job is to synchronize with the daemon.
-  const reload = () => {
-    setLoading(true)
-    setError(null)
-    setReloadKey((k) => k + 1)
-  }
+  const projects = useServerStore((s) => s.projects)
+  const worktrees = useServerStore((s) => s.worktrees)
+  const sessions = useServerStore((s) => s.sessions)
+  const loading = useServerStore((s) => s.loading)
+  const error = useServerStore((s) => s.error)
+  const load = useServerStore((s) => s.load)
 
   useEffect(() => {
-    let cancelled = false
-    Promise.all([listProjects(), listWorktrees(), listSessions()])
-      .then(([p, w, s]) => {
-        if (cancelled) return
-        setProjects(p)
-        setWorktrees(w)
-        setSessions(s)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Cannot load the sidebar. Is the daemon running?')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
+    void load()
+  }, [load])
 
   const visibleProjects = projects.filter((p) => !p.hidden)
   const worktreesByProject = new Map<string, Worktree[]>()
@@ -74,7 +51,7 @@ export function LeftSidebar() {
       {error && (
         <div className="sidebar__error">
           <p className="sidebar__note">{error}</p>
-          <button type="button" className="sidebar__retry" onClick={reload}>
+          <button type="button" className="sidebar__retry" onClick={() => void load()}>
             Retry
           </button>
         </div>
