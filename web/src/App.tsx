@@ -1,5 +1,6 @@
 import { TopBar } from './components/layout/TopBar'
 import { LoginScreen } from './components/auth/LoginScreen'
+import { DaemonUnreachable } from './components/auth/DaemonUnreachable'
 import { useAuth } from './hooks/useAuth'
 import './App.css'
 
@@ -14,10 +15,22 @@ function App() {
     )
   }
 
+  // Daemon unreachable is its own screen, NOT the login screen: the session
+  // may be perfectly valid — we just cannot ask. useAuth keeps retrying with
+  // backoff, and the screen swaps itself out the moment the daemon answers.
+  if (status === 'unreachable') {
+    return (
+      <div className="app">
+        <TopBar loginStatus="● reconnecting…" />
+        <DaemonUnreachable />
+      </div>
+    )
+  }
+
   if (!authed) {
     return (
       <div className="app">
-        <TopBar loginStatus={status === 'unreachable' ? 'daemon unreachable' : undefined} />
+        <TopBar />
         <LoginScreen onSuccess={onLoginSuccess} />
       </div>
     )
