@@ -1,0 +1,64 @@
+import pytest
+
+from orqa.daemon.events import ServerEvent
+from orqa.daemon.ws_protocol import parse_client_message, pong_message, ws_message_from_event
+
+
+def test_event_becomes_a_wire_message():
+    event = ServerEvent(type = "session:state" , payload = {"sessionId" : "s1" , "state" : "working"})
+    assert ws_message_from_event(event) == {"type" : "session:state" , "sessionId" :"s1" , "state" : "working"}
+
+def test_payload_type_key_is_refused():
+    event = ServerEvent(type = "session:state" , payload = {"type" : "sneaky" , "state" : "working"})
+    with pytest.raises(ValueError , match = "must not carry"):
+        ws_message_from_event(event)
+
+
+def test_pong_message():
+    assert pong_message() == {"type" : "pong"}
+
+def test_parse_subscribe():
+    msg = parse_client_message('{"type" : "subscribe" , "sessionIds" : ["s1" , "s2"]}')
+    assert msg.type == "subscribe"
+    assert msg.payload == {"sessionIds" : ["s1" , "s2"]}
+
+
+def test_parse_unsubscribe():
+    msg = parse_client_message('{"type" : "unsubscribe" , "sessionIds" : ["s1"]}')
+    assert msg.type == "unsubscribe"
+    assert msg.payload == {"sessionIds" : ["s1"]}
+
+
+def test_parse_ping_has_no_payload():
+    msg = parse_client_message('{"type" : "ping"}')
+    assert msg.type == "ping"
+    assert msg.payload == {}
+
+
+def test_parse_keeps_unknown_payload_fields():
+    msg = parse_client_message('{"type" : "ping" , "futureField" : 1}')
+    assert msg.payload == {"futureField" : 1}
+
+def test_parse_rejects_non_json():
+    with pytest.raises(ValueError , match = "not valid JSON"):
+        parse_client_message("hello, this is not json {")
+
+
+def test_parse_rejects_a_json_array():
+    with pytest.raises(ValueError , match = "JSON object"):
+        parse_client_message('["type" , "ping"]')
+
+
+def test_parse_rejects_missing_type():
+    with pytest.raises(ValueError , match = "non-empty 'type'"):
+        parse_client_message('{"sessionIds" : ["s1"]}')
+
+
+def test_parse_rejects_unknown_type():
+    with pytest.raises(ValueError , match = "unknown message type"):
+        parse_client_message('{"type" : "session:input" , "sessionId" : "s1" , "data" : "hi"}')
+
+
+def test_parse_rejects_bad_session_ids():
+    with pytest.raises(ValueError , match = "list of strings"):
+        parse_client_message('{"type" : "subscribe" , "sessionIds" : "s1"}')
