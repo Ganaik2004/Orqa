@@ -9,6 +9,8 @@ from orqa.daemon.routes.modes import router as modes_router
 from orqa.daemon.routes.projects import router as projects_router
 from orqa.daemon.routes.sessions import router as sessions_router
 from orqa.daemon.routes.worktrees import router as worktrees_router
+from orqa.daemon.routes.ws import router as ws_router
+from orqa.daemon.ws_hub import WsHub
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
@@ -22,11 +24,13 @@ def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_a
     app.state.started_at = started_at
     app.state.auth = auth
     app.state.codes = OneTimeCodeStore()
+    app.state.hub = WsHub()
     app.include_router(health_router)
     app.include_router(projects_router , prefix="/api")
     app.include_router(worktrees_router , prefix="/api")
     app.include_router(sessions_router, prefix="/api")
     app.include_router(modes_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
+    app.include_router(ws_router)
     app.middleware("http")(auth_middleware)
     return app
