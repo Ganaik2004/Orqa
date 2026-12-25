@@ -1,6 +1,12 @@
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from orqa.daemon.auth import AuthState
+from orqa.daemon.events import EventBus
+from orqa.daemon.fanout import run_fanout
 from orqa.daemon.middleware import auth_middleware
 from orqa.daemon.routes.auth import OneTimeCodeStore
 from orqa.daemon.routes.auth import router as auth_router
@@ -16,7 +22,7 @@ from orqa.store.store import Store
 
 
 def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_at : float , auth : AuthState | None = None) -> FastAPI:
-    app = FastAPI(title = "orqa daemon")
+    app = FastAPI(title = "orqa daemon" , lifespan=lifespan)
     app.state.store = store
     app.state.tmux = tmux
     app.state.version = version
@@ -25,6 +31,7 @@ def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_a
     app.state.auth = auth
     app.state.codes = OneTimeCodeStore()
     app.state.hub = WsHub()
+    app.state.bus = EventBus()
     app.include_router(health_router)
     app.include_router(projects_router , prefix="/api")
     app.include_router(worktrees_router , prefix="/api")
@@ -34,3 +41,13 @@ def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_a
     app.include_router(ws_router)
     app.middleware("http")(auth_middleware)
     return app
+
+
+@asynccontextmanager
+async def lifespan(app : FastAPI) -> AsyncIterator[None]:
+    task = asyncio.create_task(run_fanout(app.state.bus , app.state.hub))
+    try:
+        yield
+    finally:
+        app.state.bus.close()
+        await task
