@@ -39,6 +39,13 @@ export default defineConfig({
         // (port 7422) while the learner's real one keeps port 7421.
         target: process.env.VITE_DAEMON_TARGET ?? 'http://127.0.0.1:7421',
       },
+      // The socket dials the same origin. `ws: true` makes Vite forward the
+      // WebSocket upgrade handshake too, so the P6 origin gate passes on the
+      // socket exactly as it does for /api requests.
+      '/ws': {
+        target: process.env.VITE_DAEMON_TARGET ?? 'http://127.0.0.1:7421',
+        ws: true,
+      },
     },
   },
 })
