@@ -40,7 +40,7 @@ def run_daemon() -> None:
     save_config({**load_config() , "port" : port , "pid" : os.getpid() , "startedAt" : now_iso() ,
                   "cliToken" : auth.mint(TokenScope.CLI), "browserEpoch" : auth.browser_epoch})
 
-    loop = LifecycleLoop(LifecyclePoller(store , tmux))
+    loop = LifecycleLoop(LifecyclePoller(store , tmux , bus = app.state.bus))
 
     loop.start()
 

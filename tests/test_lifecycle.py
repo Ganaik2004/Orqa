@@ -1,9 +1,11 @@
+import asyncio
 import time
 import uuid
 from pathlib import Path
 
 import pytest
 
+from orqa.daemon.events import EventBus
 from orqa.daemon.lifecycle import IDLE_THRESHOLD_MS, LifecycleLoop, LifecyclePoller, should_skip
 from orqa.proc.tmux import NewSessionOptions, Tmux
 from orqa.store.store import Store
@@ -234,3 +236,56 @@ def test_loop_updates_state_without_manual_polls(store, tmux):
     _wait_until(lambda: _state_of(store, "ma-1-a-00112233") is
 LifecycleState.EXITED)
     loop.stop()
+
+
+def test_idle_becomes_waiting_for_human_and_publishes(store, tmux):
+    store.add_session(_session())
+    tmux.new_session(
+        NewSessionOptions(
+            name="orqa-ma-1-a-00112233",
+            cwd=Path("/tmp"),
+            env={},
+            command=["sh", "-c", "sleep 30"],
+        )
+    )
+    bus = EventBus()
+    clock = FakeClock()
+    poller = LifecyclePoller(store, tmux, bus=bus, now_ms_fn=clock)
+
+    poller.run_poll_once()
+    assert bus.pending_count == 0
+
+    clock.advance(IDLE_THRESHOLD_MS + 1)
+    poller.run_poll_once()
+
+    event = asyncio.run(bus.next_event())
+    assert event is not None
+    assert event.type == "session:state"
+    assert event.payload == {"sessionId": "ma-1-a-00112233",
+"state": "waiting_for_human"}
+
+
+def test_pane_gone_publishes_exited(store, tmux):
+    store.add_session(_session())
+    bus = EventBus()
+    LifecyclePoller(store, tmux, bus=bus).run_poll_once()
+
+    event = asyncio.run(bus.next_event())
+    assert event is not None
+    assert event.payload == {"sessionId": "ma-1-a-00112233",
+"state": "exited"}
+
+
+def test_failed_db_write_publishes_nothing(store, tmux,
+monkeypatch):
+    store.add_session(_session())
+    bus = EventBus()
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(store, "update_session_state", boom)
+    poller = LifecyclePoller(store, tmux, bus=bus)
+    with pytest.raises(RuntimeError):
+        poller.run_poll_once()
+    assert bus.pending_count == 0

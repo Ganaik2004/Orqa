@@ -2,6 +2,7 @@ import hashlib
 import threading
 from dataclasses import dataclass
 
+from orqa.daemon.events import EventBus, ServerEvent
 from orqa.proc.tmux import CapturePaneOptions, Tmux, TmuxError
 from orqa.store.store import Store
 from orqa.timeutil import now_iso, now_ms
@@ -26,10 +27,11 @@ def sha1_of(text : str) -> bytes:
 
 class LifecyclePoller:
 
-    def __init__(self , store : Store , tmux : Tmux , * , now_ms_fn = now_ms) -> None:
+    def __init__(self , store : Store , tmux : Tmux , * , now_ms_fn = now_ms , bus : EventBus | None = None) -> None:
         self.store = store
         self.tmux = tmux
         self.now_ms_fn = now_ms_fn
+        self.bus = bus
         self.tracks : dict[str , IdleTrack] = {}
 
     def _all_session(self) -> list[Session]:
@@ -62,9 +64,15 @@ class LifecyclePoller:
         if session.state in (LifecycleState.DONE, LifecycleState.EXITED) : 
             return 
         self.store.update_session_state(session.id , LifecycleState.EXITED , None , now_iso())
+        self._publish_state(session.id , LifecycleState.EXITED)
 
     def clear_idle_tracking(self,tmux_name : str) -> None:
         self.tracks.pop(tmux_name , None)
+
+    def _publish_state(self , session_id : str , state : LifecycleState) -> None:
+        if self.bus is None:
+            return
+        self.bus.publish(ServerEvent(type = "session:state" , payload = {"sessionId" : session_id , "state" : state.value}))
 
     def _capture(self , tmux_name : str) -> str:
         try:
@@ -95,6 +103,7 @@ class LifecyclePoller:
             return 
 
         self.store.update_session_state(session.id , new_state , None , now_iso())
+        self._publish_state(session.id , new_state)
 
 
 
