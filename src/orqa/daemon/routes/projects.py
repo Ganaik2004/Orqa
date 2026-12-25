@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from orqa.daemon.events import ServerEvent
 from orqa.errors import CliError, ExitCode, NotFoundError
 from orqa.services.project_service import add_project, get_project, list_projects, remove_project
 
@@ -27,7 +28,7 @@ def projects_add(request : Request , body : ProjectAddBody) -> dict:
 
     except CliError as e:
         _raise_http(e)
-
+    request.app.state.bus.publish(ServerEvent(type =  "project:created" , payload = project.to_wire()))
     return project.to_wire()
 
 @router.get("/{project_id}")
@@ -44,6 +45,7 @@ def projects_remove(request : Request , project_id : str) -> dict:
         remove_project(request.app.state.store , project_id)
     except NotFoundError as e:
         raise HTTPException(status_code=404 , detail=e.message) from e
+    request.app.state.bus.publish(ServerEvent(type =  "project:deleted" , payload = {"projectId" : project_id}))
     return {"removed" : project_id}
 
 

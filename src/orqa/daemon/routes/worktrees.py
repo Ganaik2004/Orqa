@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from orqa.daemon.events import ServerEvent
 from orqa.daemon.routes.errors import raise_http
 from orqa.errors import CliError
 from orqa.git_utils.worktree_service import normalize_worktree_name, remove_worktree_record
@@ -40,6 +41,7 @@ def worktrees_create(request: Request, body: WorktreeCreateBody) -> dict:
         )
     except CliError as e:
         raise_http(e)
+    request.app.state.bus.publish(ServerEvent(type = "worktree:created" , payload = worktree.to_wire()))
     return worktree.to_wire()
 
 
@@ -59,6 +61,7 @@ def worktree_remove(request : Request , worktree_id : str , purge : bool = False
         remove_worktree_record(request.app.state.store, worktree, purge)
     except CliError as e:
         raise_http(e)
+    request.app.state.bus.publish(ServerEvent(type =  "worktree:deleted" , payload = {"worktreeId" : worktree_id}))
     return {"removed": worktree_id}
 
 @router.post("/{worktree_id}/rename")
@@ -67,6 +70,9 @@ def worktrees_rename(request: Request, worktree_id: str, body: WorktreeRenameBod
         raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
     value = normalize_worktree_name(body.name)
     request.app.state.store.rename_worktree(worktree_id, value)
+    updated = get_worktree(request.app.state.store, worktree_id)
+    if updated is not None:
+        request.app.state.bus.publish(ServerEvent(type = "worktree:updated" , payload = updated.to_wire()))
     return {"renamed": worktree_id, "name": value}
 
 
@@ -83,12 +89,16 @@ def worktrees_done(request: Request, worktree_id: str) -> dict:
                 continue
             request.app.state.tmux.kill_session(session.tmux_name)
             request.app.state.store.update_session_state(session.id, LifecycleState.DONE, None, now_iso())
+            request.app.state.bus.publish(ServerEvent(type = "session:state" , payload = {"sessionId" : session.id , "state" :
+  LifecycleState.DONE.value}))
             updated += 1
         else:
             if session.state is LifecycleState.EXITED:
                 continue
             request.app.state.tmux.kill_session(session.tmux_name)
             request.app.state.store.update_session_state(session.id, LifecycleState.EXITED, None, now_iso())
+            request.app.state.bus.publish(ServerEvent(type = "session:state" ,
+                                                       payload = {"sessionId" : session.id , "state" : LifecycleState.EXITED.value}))
             terminals_released += 1
 
     return {"ok": True, "updated": updated, "terminalsReleased": terminals_released}

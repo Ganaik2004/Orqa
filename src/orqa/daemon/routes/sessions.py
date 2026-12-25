@@ -2,10 +2,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from orqa.agents.session_service import get_output, list_sessions, send_message, spawn_agent_session, spawn_plain_terminal, terminate_session
+from orqa.daemon.events import ServerEvent
 from orqa.daemon.routes.errors import raise_http
 from orqa.errors import CliError
 from orqa.proc.tmux import TmuxError
-from orqa.types import Channel, SessionNameSource
+from orqa.types import Channel, LifecycleState, SessionNameSource
 
 router = APIRouter(prefix="/sessions" , tags = ["sessions"])
 
@@ -62,6 +63,8 @@ def sessions_output(request: Request, session_id: str, lines: int = 100) -> dict
 def sessions_rename(request: Request, session_id: str, body: RenameBody) -> dict:
     _session_or_404(request.app.state.store, session_id)
     request.app.state.store.rename_session(session_id, body.name, SessionNameSource.USER)
+    renamed = _session_or_404(request.app.state.store, session_id)
+    request.app.state.bus.publish(ServerEvent(type = "session:updated" , payload = renamed.to_wire()))
     return {"renamed": session_id, "name": body.name}
 
 @router.post("/{session_id}/terminate")
@@ -75,6 +78,7 @@ def sessions_terminate(request: Request, session_id: str) -> dict:
         survived = terminate_session(request.app.state.store,request.app.state.tmux, session)
     except TmuxError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
+    request.app.state.bus.publish(ServerEvent(type = "session:state" , payload = {"sessionId" : session_id , "state" : LifecycleState.DONE.value}))
     return {"survived": survived}
 
 
@@ -95,6 +99,7 @@ def sessions_spawn(request : Request , body : SpawnBody) -> dict:
             )
         except CliError as e:
             raise_http(e)
+        request.app.state.bus.publish(ServerEvent(type = "session:created" , payload = session.to_wire()))
         return session.to_wire()
 
     if body.type != "agent":
@@ -113,6 +118,7 @@ def sessions_spawn(request : Request , body : SpawnBody) -> dict:
         )
     except CliError as e:
         raise_http(e)
+    request.app.state.bus.publish(ServerEvent(type = "session:created" , payload = session.to_wire()))
     return {**session.to_wire(), "ready": ready, "readySignal": ready_signal}
 
 
