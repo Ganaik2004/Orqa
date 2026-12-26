@@ -5,12 +5,21 @@ from orqa.daemon.events import ServerEvent
 
 KNOWN_CLIENT_TYPES = ("subscribe" , "unsubscribe" , "ping")
 
+# Wire messages are flat: the tag plus the payload's keys. The one exception:
+# the session wire dict carries its OWN "type" field ("agent"/"terminal"), so
+# flattening it would overwrite the tag. Session payloads nest under their
+# name instead — {"type": "session:created", "session": {...}}.
+NESTED_PAYLOADS = {"session:created" : "session" , "session:updated" : "session"}
+
 @dataclass(frozen = True)
 class ClientMessage:
     type : str 
     payload : dict[str , object]
 
 def ws_message_from_event(event : ServerEvent) -> dict[str , object]:
+    key = NESTED_PAYLOADS.get(event.type)
+    if key is not None:
+        return {"type" : event.type , key : event.payload}
     if "type" in event.payload:
         raise ValueError("event payload must not carry a 'type' key")
     return {"type" : event.type , **event.payload}

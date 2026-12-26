@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { checkAuthStatus } from '../api/client'
+import { setAuthExpiredListener } from './authEvents'
 
 export type AuthStatus = 'loading' | 'authed' | 'unauthenticated' | 'unreachable'
 
@@ -39,6 +40,14 @@ export function useAuth() {
     checkedRef.current = true
     void recheck()
   }, [recheck])
+
+  // The socket's 4401 close raises the global expiry signal; this hook is
+  // the one listener. A deliberate knock-down, unlike the late-recheck
+  // guard above: expiry is an event, not a stale answer.
+  useEffect(() => {
+    setAuthExpiredListener(() => setStatus('unauthenticated'))
+    return () => setAuthExpiredListener(null)
+  }, [])
 
   useEffect(() => {
     if (status !== 'unreachable' && status !== 'unauthenticated') return

@@ -175,6 +175,28 @@ describe('WsClient', () => {
     expect(socket.closedCode).toBe(1001)
   })
 
+  it('fires onOpen when the line comes up', () => {
+    let opened = 0
+    const sockets: FakeSocket[] = []
+    const factory = (url: string): FakeSocket => {
+      const socket = new FakeSocket(url)
+      sockets.push(socket)
+      return socket
+    }
+    const client = new WsClient(
+      '/ws',
+      { onOpen: () => { opened += 1 }, onMessage: () => {} },
+      { heartbeatMs: 1000, baseDelayMs: 1000, maxDelayMs: 8000, random: () => 0.5 },
+      factory,
+    )
+
+    client.start()
+    sockets[0].opened()
+
+    expect(opened).toBe(1)
+    client.stop()
+  })
+
   it('reports the close code through onClose', () => {
     const closes: Array<{ code: number; reason: string }> = []
     const sockets: FakeSocket[] = []

@@ -8,6 +8,12 @@ def test_event_becomes_a_wire_message():
     event = ServerEvent(type = "session:state" , payload = {"sessionId" : "s1" , "state" : "working"})
     assert ws_message_from_event(event) == {"type" : "session:state" , "sessionId" :"s1" , "state" : "working"}
 
+def test_session_events_nest_their_payload():
+    event = ServerEvent(type = "session:created" , payload = {"id" : "s1" , "type" : "agent" , "state" : "working"})
+    assert ws_message_from_event(event) == {"type" : "session:created" , "session" : {"id" : "s1" , "type" : "agent" , "state" : "working"}}
+    updated = ServerEvent(type = "session:updated" , payload = {"id" : "s1" , "type" : "agent"})
+    assert ws_message_from_event(updated) == {"type" : "session:updated" , "session" : {"id" : "s1" , "type" : "agent"}}
+
 def test_payload_type_key_is_refused():
     event = ServerEvent(type = "session:state" , payload = {"type" : "sneaky" , "state" : "working"})
     with pytest.raises(ValueError , match = "must not carry"):

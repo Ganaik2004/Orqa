@@ -3,14 +3,16 @@ import { TopBar } from '../components/layout/TopBar'
 import { LeftSidebar } from '../components/layout/LeftSidebar'
 import { ProjectView } from './ProjectView'
 import { SessionView } from './SessionView'
+import { statusLabel, useRealtime } from '../hooks/useRealtime'
 
 // The authed layout: the shell (top bar + sidebar) stays mounted for every
 // route; only the content area swaps. The URL is the address of the content:
 // / -> home, /project/:id -> one project, /session/:id -> one session.
 export function Workspace() {
+  const connection = useRealtime()
   return (
     <div className="app">
-      <TopBar />
+      <TopBar loginStatus={statusLabel(connection)} />
       <div className="app__body">
         <aside className="app__sidebar">
           <p className="app__sidebar-title">Projects</p>

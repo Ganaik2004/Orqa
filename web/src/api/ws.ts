@@ -1,6 +1,7 @@
 export type ServerMessage = { type: string } & Record<string, unknown>
 
 export interface WsEvents {
+  onOpen?: () => void
   onMessage: (message: ServerMessage) => void
   onClose?: (code: number, reason: string) => void
 }
@@ -96,6 +97,7 @@ export class WsClient {
       this.attempts = 0
       this.lastSeenAt = Date.now()
       this.startHeartbeat()
+      this.events.onOpen?.()
     }
     this.socket.onmessage = (event) => {
       this.handleMessage(String(event.data))
