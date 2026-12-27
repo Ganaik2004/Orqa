@@ -162,6 +162,10 @@ class Tmux:
             argv += ["attach-session" , "-t" , name]
             subprocess.run(argv)
 
+    def resize_window(self, name: str, cols: int, rows: int) -> None:
+        args = ["resize-window", "-t", name, "-x", str(cols), "-y", str(rows)]
+        self._run(args)
+
    
 
     
