@@ -5,6 +5,7 @@ import App from './App'
 
 vi.mock('./api/client', () => ({
   checkAuthStatus: vi.fn(),
+  getOnboardingDone: vi.fn().mockResolvedValue({ done: true }),
   listProjects: vi.fn().mockResolvedValue([]),
   listWorktrees: vi.fn().mockResolvedValue([]),
   listSessions: vi.fn().mockResolvedValue([]),

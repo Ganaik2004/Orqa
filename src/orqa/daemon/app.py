@@ -17,6 +17,7 @@ from orqa.daemon.routes.projects import router as projects_router
 from orqa.daemon.routes.sessions import router as sessions_router
 from orqa.daemon.routes.worktrees import router as worktrees_router
 from orqa.daemon.routes.ws import router as ws_router
+from orqa.daemon.routes.config import router as config_router
 from orqa.daemon.ws_hub import WsHub
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
@@ -41,6 +42,7 @@ def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_a
     app.include_router(auth_router, prefix="/api")
     app.include_router(ws_router)
     app.include_router(doctor_router, prefix="/api")
+    app.include_router(config_router, prefix="/api")
     app.middleware("http")(auth_middleware)
     return app
 

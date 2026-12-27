@@ -36,6 +36,10 @@ export interface DoctorReport {
   checks: DoctorCheck[]
 }
 
+export interface OnboardingStatus {
+  done: boolean
+}
+
 export interface Project {
   id: string
   name: string

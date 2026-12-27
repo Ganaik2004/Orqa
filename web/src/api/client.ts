@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import type { DoctorReport, Mode, Project, Session, Worktree } from './types'
+import type { DoctorReport, Mode, OnboardingStatus, Project, Session, Worktree } from './types'
 
 // P6's gate: every browser write (non-GET) must carry this header, or the
 // daemon answers 403 before the route runs. GETs are exempt (safe methods).
@@ -127,6 +127,16 @@ export async function getHealth(): Promise<HealthInfo> {
 // ones. Auth-gated like every /api route.
 export async function getDoctor(): Promise<DoctorReport> {
   return request<DoctorReport>('/api/doctor')
+}
+
+// Onboarding is a machine fact, so the flag lives in the daemon's config.json
+// — every browser on this machine agrees about it.
+export async function getOnboardingDone(): Promise<OnboardingStatus> {
+  return request<OnboardingStatus>('/api/config/onboarding')
+}
+
+export async function setOnboardingDone(): Promise<OnboardingStatus> {
+  return request<OnboardingStatus>('/api/config/onboarding', { method: 'POST' })
 }
 
 export interface NewWorktreeInput {
