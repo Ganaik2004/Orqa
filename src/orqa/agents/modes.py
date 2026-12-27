@@ -136,5 +136,36 @@ def remove_mode(mode_id : str)-> bool:
 
     return True
 
+def edit_mode(*, mode_id: str, name: str, cli: str, context: str, model: str | None = None) -> Mode | None:
+    name = name.strip()
+    context = context.strip()
+    if model is not None:
+        model = model.strip() or None
+    validate_mode(name, cli, context, model)
 
+    modes = load_modes()
+    for mode in modes:
+        if mode.id == mode_id:
+            if any(other.name == name and other.id != mode_id for other in modes):
+                raise ValueError(f"A mode named '{name}' already exists.")
+            mode.name = name
+            mode.cli = cli
+            mode.context = context
+            mode.model = model
+            save_modes(modes)
+            return mode
+    return None
+
+def reset_mode(mode_id: str) -> Mode | None:
+    modes = load_modes()
+    for mode in modes:
+        if mode.id == mode_id:
+            starter = next((s for s in STARTER_MODES if s["name"] == mode.name), None)
+            if starter is None:
+                raise ValueError(f"Mode '{mode.name}' has no built-in default to reset to.")
+            mode.context = starter["context"]
+            mode.cli = "command-code"
+            save_modes(modes)
+            return mode
+    return None
 
