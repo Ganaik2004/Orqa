@@ -3,15 +3,17 @@ import { AppearanceSetting } from '../components/settings/AppearanceSetting'
 import { HiddenProjectsSetting } from '../components/settings/HiddenProjectsSetting'
 import { StorageSetting } from '../components/settings/StorageSetting'
 import { AboutSetting } from '../components/settings/AboutSetting'
+import { DoctorSetting } from '../components/settings/DoctorSetting'
 import './SettingsView.css'
 
-type SectionId = 'appearance' | 'projects' | 'storage' | 'about'
+type SectionId = 'appearance' | 'projects' | 'storage' | 'about' | 'doctor'
 
 const SECTIONS: { id: SectionId; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'projects', label: 'Hidden projects' },
   { id: 'storage', label: 'Storage' },
   { id: 'about', label: 'About' },
+  { id: 'doctor', label: 'Doctor' },
 ]
 
 // The settings shell: a section list on the left, one section's content on
@@ -44,6 +46,7 @@ export function SettingsView() {
         {selected === 'projects' && <HiddenProjectsSetting />}
         {selected === 'storage' && <StorageSetting />}
         {selected === 'about' && <AboutSetting />}
+        {selected === 'doctor' && <DoctorSetting />}
       </div>
     </div>
   )

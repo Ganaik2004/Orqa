@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import type { Mode, Project, Session, Worktree } from './types'
+import type { DoctorReport, Mode, Project, Session, Worktree } from './types'
 
 // P6's gate: every browser write (non-GET) must carry this header, or the
 // daemon answers 403 before the route runs. GETs are exempt (safe methods).
@@ -121,6 +121,12 @@ export interface HealthInfo {
 // browser can read without a session. The About section uses it.
 export async function getHealth(): Promise<HealthInfo> {
   return request<HealthInfo>('/health')
+}
+
+// The doctor report: which tools the machine has, and how to fix the missing
+// ones. Auth-gated like every /api route.
+export async function getDoctor(): Promise<DoctorReport> {
+  return request<DoctorReport>('/api/doctor')
 }
 
 export interface NewWorktreeInput {

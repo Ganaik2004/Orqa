@@ -21,6 +21,21 @@ export interface Mode {
   model?: string
 }
 
+export type DoctorStatus = 'ok' | 'error' | 'timeout'
+
+export interface DoctorCheck {
+  name: string
+  status: DoctorStatus
+  detail: string
+  installHint?: string
+}
+
+export interface DoctorReport {
+  hostname: string
+  hostOs: string
+  checks: DoctorCheck[]
+}
+
 export interface Project {
   id: string
   name: string
