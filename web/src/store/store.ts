@@ -1,13 +1,14 @@
 import { create } from 'zustand'
 import { listProjects, listSessions, listWorktrees } from '../api/client'
 import type { Project, Session, Worktree } from '../api/types'
-import type { ServerMessage } from '../api/ws'
+import type { ServerMessage, WsClient } from '../api/ws'
 import { applyServerMessage } from './applyEvent'
 
 // The page's one source of truth — the client-side echo of the daemon rule
 // "only the daemon writes state". Components READ slices of this store and
-// TRIGGER `load`; nobody fetches on their own. In P8 the WebSocket will
-// write into this same store, and the components will not change at all.
+// TRIGGER `load`; nobody fetches on their own. In P8 the WebSocket writes
+// into this same store; in P9 the same one-connection-per-tab client is
+// shared from here with the terminal pane.
 
 interface ServerState {
   projects: Project[]
@@ -15,8 +16,12 @@ interface ServerState {
   sessions: Session[]
   loading: boolean
   error: string | null
+  // The tab's single WebSocket client. The realtime hook installs it on
+  // mount and clears it on unmount; the terminal pane reads it.
+  wsClient: WsClient | null
   load: () => Promise<void>
   applyEvent: (message: ServerMessage) => void
+  setWsClient: (client: WsClient | null) => void
 }
 
 export const useServerStore = create<ServerState>((set) => ({
@@ -25,6 +30,9 @@ export const useServerStore = create<ServerState>((set) => ({
   sessions: [],
   loading: true,
   error: null,
+  wsClient: null,
+
+  setWsClient: (client) => set({ wsClient: client }),
 
   load: async () => {
     set({ loading: true, error: null })

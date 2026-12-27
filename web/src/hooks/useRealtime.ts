@@ -25,6 +25,7 @@ export function useRealtime(): ConnectionStatus {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const load = useServerStore((s) => s.load)
   const applyEvent = useServerStore((s) => s.applyEvent)
+  const setWsClient = useServerStore((s) => s.setWsClient)
 
   useEffect(() => {
     const client = new WsClient('/ws', {
@@ -43,9 +44,15 @@ export function useRealtime(): ConnectionStatus {
         setStatus('offline')
       },
     })
+    // One connection per tab, shared with every component that needs it —
+    // the terminal pane reads it from the store (P9).
+    setWsClient(client)
     client.start()
-    return () => client.stop()
-  }, [load, applyEvent])
+    return () => {
+      setWsClient(null)
+      client.stop()
+    }
+  }, [load, applyEvent, setWsClient])
 
   return status
 }

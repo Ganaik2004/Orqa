@@ -8,6 +8,7 @@ import { TerminalPane } from '../components/terminal/TerminalPane'
 export function SessionView() {
   const { sessionId } = useParams()
   const sessions = useServerStore((s) => s.sessions)
+  const wsClient = useServerStore((s) => s.wsClient)
 
   const session = sessions.find((s) => s.id === sessionId)
   if (!session) {
@@ -43,7 +44,9 @@ export function SessionView() {
         )}
       </dl>
       <div className="session-view__terminal">
-        <TerminalPane greeting={`orqa terminal\nsession: ${session.id}\n\n`} />
+        {wsClient ? (
+          <TerminalPane sessionId={session.id} sessionState={session.state} client={wsClient} />
+        ) : null}
       </div>
     </div>
   )
