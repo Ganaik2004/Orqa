@@ -73,4 +73,18 @@ describe('ConfirmDialog', () => {
     )
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('btn--danger')
   })
+
+  it('shows an error line when one is supplied', () => {
+    render(
+      <ConfirmDialog
+        open
+        title="Delete project"
+        message="This cannot be undone."
+        error="Project still has worktrees."
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      />,
+    )
+    expect(screen.getByText('Project still has worktrees.')).toBeInTheDocument()
+  })
 })

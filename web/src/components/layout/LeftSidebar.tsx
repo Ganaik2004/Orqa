@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useServerStore } from '../../store/store'
 import type { Session, Worktree } from '../../api/types'
 import { StatusDot } from '../shared/StatusDot'
+import { NewProjectDialog } from '../dialogs/NewProjectDialog'
 import './LeftSidebar.css'
 
 // The read-only map of the daemon's world: projects -> worktrees -> sessions,
@@ -17,6 +18,7 @@ export function LeftSidebar() {
   const loading = useServerStore((s) => s.loading)
   const error = useServerStore((s) => s.error)
   const load = useServerStore((s) => s.load)
+  const [newProjectOpen, setNewProjectOpen] = useState(false)
 
   useEffect(() => {
     void load()
@@ -48,6 +50,9 @@ export function LeftSidebar() {
 
   return (
     <div className="sidebar">
+      <button type="button" className="sidebar__new" onClick={() => setNewProjectOpen(true)}>
+        + New project
+      </button>
       {loading && <p className="sidebar__note">Loading…</p>}
       {error && (
         <div className="sidebar__error">
@@ -58,7 +63,7 @@ export function LeftSidebar() {
         </div>
       )}
       {!loading && !error && visibleProjects.length === 0 && (
-        <p className="sidebar__note">No projects yet. Create one with `orqa project add`.</p>
+        <p className="sidebar__note">No projects yet. Create your first project.</p>
       )}
       {visibleProjects.map((project) => (
         <div key={project.id} className="sidebar__project">
@@ -74,6 +79,16 @@ export function LeftSidebar() {
           {(sessionsByWorktree.get(`project:${project.id}`) ?? []).map(sessionRow)}
         </div>
       ))}
+      {newProjectOpen ? (
+        <NewProjectDialog
+          open
+          onClose={() => setNewProjectOpen(false)}
+          onCreated={() => {
+            setNewProjectOpen(false)
+            void load()
+          }}
+        />
+      ) : null}
     </div>
   )
 }

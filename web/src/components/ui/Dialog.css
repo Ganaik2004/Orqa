@@ -102,3 +102,9 @@
   color: var(--fg-secondary);
   line-height: 1.5;
 }
+
+.confirm-dialog__error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--danger);
+}

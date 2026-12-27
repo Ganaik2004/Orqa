@@ -9,6 +9,7 @@ interface ConfirmDialogProps {
   cancelLabel?: string
   danger?: boolean
   busy?: boolean
+  error?: string | null
   onConfirm: () => void
   onCancel: () => void
 }
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   danger = false,
   busy = false,
+  error = null,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -50,6 +52,7 @@ export function ConfirmDialog({
       }
     >
       <p className="confirm-dialog__message">{message}</p>
+      {error ? <p className="confirm-dialog__error">{error}</p> : null}
     </Dialog>
   )
 }

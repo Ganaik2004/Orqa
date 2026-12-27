@@ -31,7 +31,18 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     credentials: 'same-origin',
   })
   if (!response.ok) {
-    throw new ApiError(`Request to ${path} failed`, response.status)
+    // The daemon answers failures as {"detail": "human explanation"}. Read
+    // it so callers can show the real reason (e.g. "Path does not exist")
+    // instead of a generic "request failed". A non-JSON or detail-less body
+    // is fine — detail stays null.
+    let detail: string | null = null
+    try {
+      const body = (await response.json()) as { detail?: unknown }
+      detail = typeof body.detail === 'string' ? body.detail : null
+    } catch {
+      detail = null
+    }
+    throw new ApiError(`Request to ${path} failed`, response.status, detail)
   }
   return (await response.json()) as T
 }
@@ -75,4 +86,20 @@ export async function listWorktrees(): Promise<Worktree[]> {
 
 export async function listSessions(): Promise<Session[]> {
   return request<Session[]>('/api/sessions')
+}
+
+export interface NewProjectInput {
+  path: string
+  name?: string
+  prefix?: string
+}
+
+// Mutations: POST creates, DELETE removes. Both routes already existed in
+// P5; the browser is only now learning to press them.
+export async function createProject(input: NewProjectInput): Promise<Project> {
+  return request<Project>('/api/projects', { method: 'POST', body: input })
+}
+
+export async function deleteProject(projectId: string): Promise<{ removed: string }> {
+  return request<{ removed: string }>(`/api/projects/${projectId}`, { method: 'DELETE' })
 }

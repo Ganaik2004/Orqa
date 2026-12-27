@@ -10,6 +10,7 @@ vi.mock('../../api/client', () => ({
   listProjects: vi.fn(),
   listWorktrees: vi.fn(),
   listSessions: vi.fn(),
+  createProject: vi.fn(),
 }))
 
 import { listProjects, listSessions, listWorktrees } from '../../api/client'
@@ -119,5 +120,19 @@ describe('LeftSidebar', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByText(/No projects yet/)).toBeInTheDocument()
+  })
+
+  it('opens the new-project dialog from the button', async () => {
+    const user = userEvent.setup()
+    mockedProjects.mockResolvedValue([])
+    mockedWorktrees.mockResolvedValue([])
+    mockedSessions.mockResolvedValue([])
+    render(
+      <MemoryRouter>
+        <LeftSidebar />
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('button', { name: /New project/ }))
+    expect(screen.getByRole('dialog', { name: 'New project' })).toBeInTheDocument()
   })
 })

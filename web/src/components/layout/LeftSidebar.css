@@ -4,6 +4,22 @@
   gap: var(--space-3);
 }
 
+.sidebar__new {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  background: var(--bg-card);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebar__new:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .sidebar__note {
   margin: 0;
   font-size: var(--font-size-sm);
