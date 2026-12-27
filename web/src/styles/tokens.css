@@ -1,19 +1,6 @@
 /* design tokens: every shared value lives here, named once */
 :root {
-    /* colors — ported from the vibe-station dark palette */
-    --bg-primary: #0d0d0d;
-    --bg-secondary: #181818;
-    --bg-card: #151515;
-    --fg-primary: #e5e5e5;
-    --fg-secondary: #a3a3a3;
-    --fg-muted: #828282;
-    --border-default: #262626;
-    --accent: #4ade80;
-    --danger: #f87171;
-    --warning: #fbbf24;
-    --info: #60a5fa;
-
-    /* font sizes */
+    /* theme-independent tokens */
     --font-size-sm: 12px;
     --font-size-base: 14px;
     --font-size-lg: 16px;
@@ -28,4 +15,33 @@
     /* rounding */
     --radius-sm: 4px;
     --radius-md: 6px;
+
+    /* dark theme — the default (ported from the vibe-station dark palette) */
+    --bg-primary: #0d0d0d;
+    --bg-secondary: #181818;
+    --bg-card: #151515;
+    --fg-primary: #e5e5e5;
+    --fg-secondary: #a3a3a3;
+    --fg-muted: #828282;
+    --border-default: #262626;
+    --accent: #4ade80;
+    --danger: #f87171;
+    --warning: #fbbf24;
+    --info: #60a5fa;
+}
+
+/* Light theme — same names, different values. Applied by App.tsx as a
+   data-attribute on <html>, so the whole app flips at once. */
+[data-theme='light'] {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f5;
+    --bg-card: #fafafa;
+    --fg-primary: #171717;
+    --fg-secondary: #525252;
+    --fg-muted: #737373;
+    --border-default: #e4e4e7;
+    --accent: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --info: #2563eb;
 }

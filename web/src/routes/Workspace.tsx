@@ -3,6 +3,8 @@ import { TopBar } from '../components/layout/TopBar'
 import { LeftSidebar } from '../components/layout/LeftSidebar'
 import { ProjectView } from './ProjectView'
 import { SessionView } from './SessionView'
+import { ModesView } from './ModesView'
+import { SettingsView } from './SettingsView'
 import { statusLabel, useRealtime } from '../hooks/useRealtime'
 
 // The authed layout: the shell (top bar + sidebar) stays mounted for every
@@ -26,6 +28,8 @@ export function Workspace() {
             />
             <Route path="/project/:projectId" element={<ProjectView />} />
             <Route path="/session/:sessionId" element={<SessionView />} />
+            <Route path="/modes" element={<ModesView />} />
+            <Route path="/settings" element={<SettingsView />} />
           </Routes>
         </main>
       </div>

@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import type { Project, Session, Worktree } from './types'
+import type { Mode, Project, Session, Worktree } from './types'
 
 // P6's gate: every browser write (non-GET) must carry this header, or the
 // daemon answers 403 before the route runs. GETs are exempt (safe methods).
@@ -162,4 +162,31 @@ export async function renameSession(
 
 export async function terminateSession(sessionId: string): Promise<{ survived: boolean }> {
   return request<{ survived: boolean }>(`/api/sessions/${sessionId}/terminate`, { method: 'POST' })
+}
+
+export interface ModeInput {
+  name: string
+  cli: string
+  context: string
+  model?: string
+}
+
+export async function listModes(): Promise<Mode[]> {
+  return request<Mode[]>('/api/modes')
+}
+
+export async function addMode(input: ModeInput): Promise<Mode> {
+  return request<Mode>('/api/modes', { method: 'POST', body: input })
+}
+
+export async function editMode(modeId: string, input: ModeInput): Promise<Mode> {
+  return request<Mode>(`/api/modes/${modeId}`, { method: 'POST', body: input })
+}
+
+export async function resetMode(modeId: string): Promise<Mode> {
+  return request<Mode>(`/api/modes/${modeId}/reset`, { method: 'POST' })
+}
+
+export async function deleteMode(modeId: string): Promise<{ removed: string }> {
+  return request<{ removed: string }>(`/api/modes/${modeId}`, { method: 'DELETE' })
 }

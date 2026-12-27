@@ -18,6 +18,16 @@
     flex: 1;
 }
 
+.topbar__nav {
+    font-size: var(--font-size-sm);
+    color: var(--fg-secondary);
+    text-decoration: none;
+}
+
+.topbar__nav:hover {
+    color: var(--accent);
+}
+
 .topbar__status {
     font-size: var(--font-size-sm);
     color: var(--fg-muted);

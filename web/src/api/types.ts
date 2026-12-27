@@ -12,6 +12,15 @@ export type SessionState =
 
 export type SessionType = 'agent' | 'terminal'
 
+export interface Mode {
+  id: string
+  name: string
+  cli: string
+  context: string
+  createdAt: string
+  model?: string
+}
+
 export interface Project {
   id: string
   name: string
