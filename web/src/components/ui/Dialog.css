@@ -1,0 +1,104 @@
+/* The dialog floats above the page; everything behind waits under the dark
+   overlay. All values come from the design tokens in styles/tokens.css. */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 100;
+}
+
+.dialog-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 420px;
+  max-width: calc(100vw - var(--space-6));
+  max-height: calc(100vh - var(--space-6));
+  padding: var(--space-4);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* The card receives focus when there is no input inside; the ring would look
+   like a glitch, so it is suppressed. */
+.dialog-card:focus {
+  outline: none;
+}
+
+.dialog-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dialog-card__title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--fg-primary);
+}
+
+.dialog-card__close {
+  padding: var(--space-1);
+  background: none;
+  border: none;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dialog-card__close:hover {
+  color: var(--fg-primary);
+}
+
+.dialog-card__body {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+
+.dialog-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Shared button styles — every dialog footer reuses these. */
+.btn {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-secondary);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-primary);
+}
+
+.btn--danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--bg-primary);
+}
+
+.btn:disabled {
+  color: var(--fg-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.confirm-dialog__message {
+  margin: 0;
+  color: var(--fg-secondary);
+  line-height: 1.5;
+}

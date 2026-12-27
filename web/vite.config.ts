@@ -15,11 +15,13 @@ export default defineConfig({
     // make it worse. Threads start cheaper and 4 workers is plenty.
     pool: 'threads',
     maxWorkers: 4,
-    // One worker for all files: each worker pays a ~30s jsdom startup on
-    // drvfs, and the pool's per-worker start timeout kills the last one.
-    // Shared workers are what vitest itself recommends here; the store is
-    // reset in beforeEach and every file re-mocks the api seam on load.
-    isolate: false,
+    // P10: one shared module world (isolate:false) let the last test file in
+    // a run inherit mocks that vitest had restored when the file that
+    // registered them finished — the last file's vi.mock seams died and its
+    // waitFor tests timed out. A fresh world per file (isolate:true) costs a
+    // jsdom boot per file, which the threads pool starts fast enough on
+    // drvfs (the forks pool was the one that timed out — the P7 lesson).
+    isolate: true,
     // vitest 5 forces NODE_ENV=production in workers, which makes react-dom
     // load its production build (no `act`) and every render fail. Set it back
     // BEFORE any module loads.
