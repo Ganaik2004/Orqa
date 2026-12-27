@@ -137,3 +137,29 @@ export async function doneWorktree(
 export async function deleteWorktree(worktreeId: string): Promise<{ removed: string }> {
   return request<{ removed: string }>(`/api/worktrees/${worktreeId}`, { method: 'DELETE' })
 }
+
+export interface NewSessionInput {
+  worktreeId: string
+  type: 'agent' | 'terminal'
+  prompt?: string
+  name?: string
+}
+
+// One endpoint spawns both kinds of session — the `type` field chooses which.
+export async function createSession(input: NewSessionInput): Promise<Session> {
+  return request<Session>('/api/sessions', { method: 'POST', body: input })
+}
+
+export async function renameSession(
+  sessionId: string,
+  name: string,
+): Promise<{ renamed: string; name: string }> {
+  return request<{ renamed: string; name: string }>(`/api/sessions/${sessionId}/rename`, {
+    method: 'POST',
+    body: { name },
+  })
+}
+
+export async function terminateSession(sessionId: string): Promise<{ survived: boolean }> {
+  return request<{ survived: boolean }>(`/api/sessions/${sessionId}/terminate`, { method: 'POST' })
+}

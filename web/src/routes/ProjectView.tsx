@@ -5,6 +5,8 @@ import type { Worktree } from '../api/types'
 import { StatusDot } from '../components/shared/StatusDot'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { NewWorktreeDialog } from '../components/dialogs/NewWorktreeDialog'
+import { NewAgentDialog } from '../components/dialogs/NewAgentDialog'
+import { NewTerminalDialog } from '../components/dialogs/NewTerminalDialog'
 import { RenameDialog } from '../components/dialogs/RenameDialog'
 import { deleteProject, deleteWorktree, doneWorktree, renameWorktree } from '../api/client'
 import { ApiError } from '../api/errors'
@@ -29,6 +31,8 @@ export function ProjectView() {
   const [renameTarget, setRenameTarget] = useState<Worktree | null>(null)
   const [doneTarget, setDoneTarget] = useState<Worktree | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Worktree | null>(null)
+  const [agentTarget, setAgentTarget] = useState<Worktree | null>(null)
+  const [terminalTarget, setTerminalTarget] = useState<Worktree | null>(null)
   const [actionBusy, setActionBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -130,6 +134,20 @@ export function ProjectView() {
                 <button
                   type="button"
                   className="project-view__worktree-action"
+                  onClick={() => setAgentTarget(wt)}
+                >
+                  New agent
+                </button>
+                <button
+                  type="button"
+                  className="project-view__worktree-action"
+                  onClick={() => setTerminalTarget(wt)}
+                >
+                  New terminal
+                </button>
+                <button
+                  type="button"
+                  className="project-view__worktree-action"
                   onClick={() => {
                     setActionError(null)
                     setRenameTarget(wt)
@@ -191,6 +209,28 @@ export function ProjectView() {
           onClose={() => setNewWorktreeOpen(false)}
           onCreated={() => {
             setNewWorktreeOpen(false)
+            void load()
+          }}
+        />
+      ) : null}
+      {agentTarget ? (
+        <NewAgentDialog
+          open
+          worktreeId={agentTarget.id}
+          onClose={() => setAgentTarget(null)}
+          onCreated={() => {
+            setAgentTarget(null)
+            void load()
+          }}
+        />
+      ) : null}
+      {terminalTarget ? (
+        <NewTerminalDialog
+          open
+          worktreeId={terminalTarget.id}
+          onClose={() => setTerminalTarget(null)}
+          onCreated={() => {
+            setTerminalTarget(null)
             void load()
           }}
         />

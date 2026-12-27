@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ProjectView } from './ProjectView'
 import { useServerStore } from '../store/store'
 import { ApiError } from '../api/errors'
-import type { Project, Worktree } from '../api/types'
+import type { Project, Session, Worktree } from '../api/types'
 
 vi.mock('../api/client', () => ({
   deleteProject: vi.fn(),
@@ -13,12 +13,13 @@ vi.mock('../api/client', () => ({
   renameWorktree: vi.fn(),
   doneWorktree: vi.fn(),
   deleteWorktree: vi.fn(),
+  createSession: vi.fn(),
   listProjects: vi.fn().mockResolvedValue([]),
   listWorktrees: vi.fn().mockResolvedValue([]),
   listSessions: vi.fn().mockResolvedValue([]),
 }))
 
-import { createWorktree, deleteProject, deleteWorktree, doneWorktree, renameWorktree } from '../api/client'
+import { createSession, createWorktree, deleteProject, deleteWorktree, doneWorktree, renameWorktree } from '../api/client'
 
 const project: Project = {
   id: 'p1',
@@ -37,6 +38,19 @@ const worktree: Worktree = {
   branchIsPlaceholder: false,
   createdAt: '2026-01-01T00:00:00Z',
   sortOrder: 0,
+}
+
+const session: Session = {
+  id: 's1',
+  worktreeId: 'w1',
+  projectId: 'p1',
+  isMain: false,
+  sortOrder: 0,
+  type: 'agent',
+  tmuxName: 'orqa-s1',
+  useTmux: true,
+  state: 'not_started',
+  lastTransitionAt: '2026-01-01T00:00:00Z',
 }
 
 function renderProject() {
@@ -100,11 +114,14 @@ describe('ProjectView worktree actions', () => {
     vi.mocked(renameWorktree).mockReset().mockResolvedValue({ renamed: 'w1', name: 'x' })
     vi.mocked(doneWorktree).mockReset().mockResolvedValue({ ok: true, updated: 0, terminalsReleased: 0 })
     vi.mocked(deleteWorktree).mockReset().mockResolvedValue({ removed: 'w1' })
+    vi.mocked(createSession).mockReset().mockResolvedValue(session)
   })
 
   it('offers the worktree action buttons', () => {
     renderProject()
     expect(screen.getByRole('button', { name: 'New worktree' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New agent' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New terminal' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Rename' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete worktree' })).toBeInTheDocument()
@@ -117,6 +134,17 @@ describe('ProjectView worktree actions', () => {
     await user.type(screen.getByLabelText('Branch (optional)'), 'demo-2')
     fireEvent.submit(screen.getByRole('form', { name: 'New worktree' }))
     await waitFor(() => expect(createWorktree).toHaveBeenCalledWith({ projectId: 'p1', branch: 'demo-2' }))
+  })
+
+  it('starts an agent from the worktree', async () => {
+    const user = userEvent.setup()
+    renderProject()
+    await user.click(screen.getByRole('button', { name: 'New agent' }))
+    await user.type(screen.getByLabelText('Prompt (optional)'), 'Fix the bug')
+    fireEvent.submit(screen.getByRole('form', { name: 'New agent' }))
+    await waitFor(() =>
+      expect(createSession).toHaveBeenCalledWith({ worktreeId: 'w1', type: 'agent', prompt: 'Fix the bug' }),
+    )
   })
 
   it('renames a worktree from the dialog', async () => {
