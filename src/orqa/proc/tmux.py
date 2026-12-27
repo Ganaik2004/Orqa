@@ -108,6 +108,10 @@ class Tmux:
             args.append("Enter")
         self._run(args)
 
+    def send_keys_literal(self, target: str, data: str) -> None:
+        """Type raw text, character for character (no key-name interpretation)."""
+        self._run(["send-keys", "-t", target, "-l", data])
+
     def capture_pane(self , target : str , opts : CapturePaneOptions) -> str:
         args = ["capture-pane" , "-p" , "-t" , target]
         if opts.escape:
