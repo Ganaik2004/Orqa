@@ -1,29 +1,42 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { ProjectView } from './ProjectView'
 import { useServerStore } from '../store/store'
 import { ApiError } from '../api/errors'
-import type { Project } from '../api/types'
+import type { Project, Worktree } from '../api/types'
 
 vi.mock('../api/client', () => ({
   deleteProject: vi.fn(),
+  createWorktree: vi.fn(),
+  renameWorktree: vi.fn(),
+  doneWorktree: vi.fn(),
+  deleteWorktree: vi.fn(),
   listProjects: vi.fn().mockResolvedValue([]),
   listWorktrees: vi.fn().mockResolvedValue([]),
   listSessions: vi.fn().mockResolvedValue([]),
 }))
 
-import { deleteProject } from '../api/client'
+import { createWorktree, deleteProject, deleteWorktree, doneWorktree, renameWorktree } from '../api/client'
 
 const project: Project = {
   id: 'p1',
   name: 'demo',
   path: '/tmp/demo',
   prefix: 'demo',
-  isGit: false,
+  isGit: true,
   createdAt: '2026-01-01T00:00:00Z',
   hidden: false,
+}
+
+const worktree: Worktree = {
+  id: 'w1',
+  projectId: 'p1',
+  branch: 'demo-1',
+  branchIsPlaceholder: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  sortOrder: 0,
 }
 
 function renderProject() {
@@ -37,7 +50,7 @@ function renderProject() {
   )
 }
 
-describe('ProjectView delete', () => {
+describe('ProjectView delete project', () => {
   beforeEach(() => {
     useServerStore.setState({ projects: [project], worktrees: [], sessions: [], loading: false, error: null })
     vi.mocked(deleteProject).mockReset()
@@ -77,5 +90,59 @@ describe('ProjectView delete', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Project still has worktrees.')).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Delete project' })).toBeInTheDocument()
+  })
+})
+
+describe('ProjectView worktree actions', () => {
+  beforeEach(() => {
+    useServerStore.setState({ projects: [project], worktrees: [worktree], sessions: [], loading: false, error: null })
+    vi.mocked(createWorktree).mockReset().mockResolvedValue(worktree)
+    vi.mocked(renameWorktree).mockReset().mockResolvedValue({ renamed: 'w1', name: 'x' })
+    vi.mocked(doneWorktree).mockReset().mockResolvedValue({ ok: true, updated: 0, terminalsReleased: 0 })
+    vi.mocked(deleteWorktree).mockReset().mockResolvedValue({ removed: 'w1' })
+  })
+
+  it('offers the worktree action buttons', () => {
+    renderProject()
+    expect(screen.getByRole('button', { name: 'New worktree' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rename' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete worktree' })).toBeInTheDocument()
+  })
+
+  it('creates a worktree from the dialog', async () => {
+    const user = userEvent.setup()
+    renderProject()
+    await user.click(screen.getByRole('button', { name: 'New worktree' }))
+    await user.type(screen.getByLabelText('Branch (optional)'), 'demo-2')
+    fireEvent.submit(screen.getByRole('form', { name: 'New worktree' }))
+    await waitFor(() => expect(createWorktree).toHaveBeenCalledWith({ projectId: 'p1', branch: 'demo-2' }))
+  })
+
+  it('renames a worktree from the dialog', async () => {
+    const user = userEvent.setup()
+    renderProject()
+    await user.click(screen.getByRole('button', { name: 'Rename' }))
+    const input = screen.getByLabelText('Name')
+    await user.clear(input)
+    await user.type(input, 'renamed')
+    fireEvent.submit(screen.getByRole('form', { name: 'Rename worktree' }))
+    await waitFor(() => expect(renameWorktree).toHaveBeenCalledWith('w1', 'renamed'))
+  })
+
+  it('marks a worktree done behind a confirm dialog', async () => {
+    const user = userEvent.setup()
+    renderProject()
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Mark done' }))
+    await waitFor(() => expect(doneWorktree).toHaveBeenCalledWith('w1'))
+  })
+
+  it('deletes a worktree behind a confirm dialog', async () => {
+    const user = userEvent.setup()
+    renderProject()
+    await user.click(screen.getByRole('button', { name: 'Delete worktree' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(deleteWorktree).toHaveBeenCalledWith('w1'))
   })
 })

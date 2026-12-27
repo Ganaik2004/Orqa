@@ -103,3 +103,37 @@ export async function createProject(input: NewProjectInput): Promise<Project> {
 export async function deleteProject(projectId: string): Promise<{ removed: string }> {
   return request<{ removed: string }>(`/api/projects/${projectId}`, { method: 'DELETE' })
 }
+
+export interface NewWorktreeInput {
+  projectId: string
+  name?: string
+  branch?: string
+  prompt?: string
+}
+
+export async function createWorktree(input: NewWorktreeInput): Promise<Worktree> {
+  return request<Worktree>('/api/worktrees', { method: 'POST', body: input })
+}
+
+export async function renameWorktree(
+  worktreeId: string,
+  name: string,
+): Promise<{ renamed: string; name: string }> {
+  return request<{ renamed: string; name: string }>(`/api/worktrees/${worktreeId}/rename`, {
+    method: 'POST',
+    body: { name },
+  })
+}
+
+export async function doneWorktree(
+  worktreeId: string,
+): Promise<{ ok: boolean; updated: number; terminalsReleased: number }> {
+  return request<{ ok: boolean; updated: number; terminalsReleased: number }>(
+    `/api/worktrees/${worktreeId}/done`,
+    { method: 'POST' },
+  )
+}
+
+export async function deleteWorktree(worktreeId: string): Promise<{ removed: string }> {
+  return request<{ removed: string }>(`/api/worktrees/${worktreeId}`, { method: 'DELETE' })
+}
