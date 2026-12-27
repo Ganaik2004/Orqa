@@ -2,7 +2,7 @@ import os
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
-from enum import Enum, auto
+from enum import Enum, StrEnum, auto
 from pathlib import Path
 
 
@@ -43,7 +43,10 @@ class NewSessionOptions:
     env : dict[str , str] = field(default_factory=dict)
     command : list[str] | None = None
 
-
+class SessionProbe(StrEnum):
+    EXISTS = "exists"
+    MISSING = "missing"
+    UNREACHABLE = "unreachable"
 
 
 class Tmux:
@@ -79,6 +82,25 @@ class Tmux:
             return True
         except TmuxError:
             return False
+    def probe_session(self, name: str) -> SessionProbe:
+        """Three answers to "is the session there?": exists, missing, unreachable.
+
+        A plain bool would collapse "the session does not exist" together
+        with "tmux could not be reached at all". Those must never be
+        reported the same way: the first is terminal (the browser shows the
+        exited banner), the second is a hiccup (the browser keeps waiting).
+        """
+        try:
+            self._run(["has-session", "-t", name])
+            return SessionProbe.EXISTS
+        except TmuxError as exc:
+            text = exc.stderr.lower()
+            if any(
+                phrase in text
+                for phrase in ("can't find session", "cant find session", "session not found", "no such session")
+            ):
+                return SessionProbe.MISSING
+            return SessionProbe.UNREACHABLE
         
     def kill_session(self, name: str) -> None:
         try:
@@ -171,7 +193,7 @@ class Tmux:
         self._run(args)
 
     def set_option(self, target: str, name: str, value: str) -> None:
-            self._run(["set-option", "-t", target, name, value])
+        self._run(["set-option", "-t", target, name, value])
 
    
 

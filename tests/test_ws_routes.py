@@ -102,3 +102,20 @@ class StubWebSocket:
         assert conn.subscribed_ids == {"s2"}
         conn.unsubscribe(["s1"])
         assert conn.subscribed_ids == {"s2"}
+
+def test_a_dying_stream_cannot_unregister_its_replacement():
+    conn = SocketConnection(StubWebSocket())
+
+    class FakeStream:
+        pass
+
+    old = FakeStream()
+    new = FakeStream()
+
+    conn.open_streams["s1"] = old
+    conn.forget_stream("s1", old)
+    assert conn.open_streams == {}
+
+    conn.open_streams["s1"] = new
+    conn.forget_stream("s1", old)  # the dying OLD stream wakes up late
+    assert conn.open_streams["s1"] is new

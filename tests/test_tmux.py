@@ -9,6 +9,7 @@ from orqa.proc.tmux import (
     CapturePaneOptions,
     ListErrorClass,
     NewSessionOptions,
+    SessionProbe,
     Tmux,
     TmuxError,
     classify_list_sessions_error,
@@ -135,3 +136,20 @@ def test_paste_buffer_cleans_up_temp_file_on_failure(tmux):
         tmux.paste_buffer("no-such-session", buf, "data")
     leftovers = list(Path(tempfile.gettempdir()).glob(f"orqa-buf-{buf}-*"))
     assert leftovers == []
+
+
+
+
+def test_probe_session_exists(tmux):
+    tmux.new_session(NewSessionOptions(name="one"))
+    assert tmux.probe_session("one") is SessionProbe.EXISTS
+
+
+def test_probe_session_missing(tmux):
+    tmux.new_session(NewSessionOptions(name="one"))
+    assert tmux.probe_session("nope") is SessionProbe.MISSING
+
+
+def test_probe_session_unreachable_when_no_server():
+    t = Tmux.with_socket(f"orqa-empty-{uuid.uuid4().hex[:8]}")
+    assert t.probe_session("anything") is SessionProbe.UNREACHABLE

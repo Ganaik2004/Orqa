@@ -60,6 +60,11 @@ def test_open_missing_session_answers_gone(daemon):
 
 def test_open_dead_session_answers_gone(daemon):
     client, auth, tmux = daemon
+    # A keeper session keeps the server alive, so the probe hears tmux's own
+    # "can't find session" words. Without it, killing the LAST session makes
+    # the server shut itself down — unreachable, not missing, and the honest
+    # answer becomes transient (see the dead-server test below).
+    tmux.new_session(NewSessionOptions(name="keeper"))
     tmux.kill_session("web")
     token = auth.mint(TokenScope.BROWSER)
     with client.websocket_connect(f"/ws?token={token}") as ws:
@@ -122,3 +127,13 @@ def test_disconnect_detaches_every_stream(daemon):
         assert ws.receive_json()["type"] == "session:opened"
     time.sleep(0.3)
     assert tmux.has_session("web") is True, "a dropped socket must not kill the kitchen"
+
+def test_open_with_dead_tmux_server_is_transient(daemon):
+    client, auth, tmux = daemon
+    tmux.kill_server()  # the whole kitchen burns down, not just the session
+    token = auth.mint(TokenScope.BROWSER)
+    with client.websocket_connect(f"/ws?token={token}") as ws:
+        ws.send_text('{"type" : "session:open" , "sessionId" : "s1" , "cols" : 80 , "rows" : 24}')
+        msg = ws.receive_json()
+    assert msg["type"] == "session:error"
+    assert msg["reason"] == "transient"

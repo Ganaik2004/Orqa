@@ -16,7 +16,7 @@ from orqa.daemon.ws_protocol import (
     parse_client_message,
     pong_message,
 )
-from orqa.proc.tmux import Tmux, TmuxError
+from orqa.proc.tmux import SessionProbe, Tmux, TmuxError
 from orqa.store.store import Store
 
 AUTH_EXPIRED_CODE = 4401
@@ -69,8 +69,16 @@ class SocketConnection:
         # "sentinel" = a special marker, here None
         self._outbox.put_nowait(None)
 
-    def unregister_stream(self, session_id: str) -> None:
-        self.open_streams.pop(session_id, None)
+    def forget_stream(self, session_id: str, stream: TmuxStream) -> None:
+        """Forget a stream only if it is still the registered one.
+
+        A stream that died on its own can race a fresh open: its late
+        cleanup must never unregister the newer stream. Object identity
+        (`is`) is the guard — the same idea as the reference's pointer
+        comparison.
+        """
+        if self.open_streams.get(session_id) is stream:
+            self.open_streams.pop(session_id, None)
 
     def detach_all_streams(self) -> None:
         """The socket is dying: every hidden client this connection opened dies
@@ -96,7 +104,7 @@ def _wire_stream(conn: SocketConnection, session_id: str, stream: TmuxStream) ->
         loop.call_soon_threadsafe(conn.send, output_message(session_id, chunk))
 
     def on_close() -> None:
-        loop.call_soon_threadsafe(conn.unregister_stream, session_id)
+        loop.call_soon_threadsafe(conn.forget_stream, session_id, stream)
 
     stream.on_chunk = on_chunk
     stream.on_close = on_close
@@ -114,17 +122,24 @@ def handle_session_open(conn: SocketConnection, store: Store, tmux: Tmux, msg: C
     if not session.use_tmux:
         conn.send(error_message(session_id, f"Session '{session_id}' does not use tmux", "gone"))
         return
-    if not tmux.has_session(session.tmux_name):
+    probe = tmux.probe_session(session.tmux_name)
+    if probe is SessionProbe.MISSING:
         conn.send(error_message(session_id, f"Session '{session_id}' not running", "gone"))
+        return
+    if probe is SessionProbe.UNREACHABLE:
+        conn.send(
+            error_message(session_id, f"Could not reach tmux for session '{session_id}'", "transient")
+        )
         return
 
     # A stale stream would echo old output into the new view (the 's' -> 'ss'
-    # bug class): silence it, tear it down, and forget it before attaching.
+    # bug class): forget it first, then tear it down. The identity guard
+    # makes the old silencing hack unnecessary — the dying stream's own
+    # cleanup can no longer harm the replacement.
     stale = conn.open_streams.get(session_id)
     if stale is not None:
-        stale.on_close = lambda: None
-        stale.detach()
         conn.open_streams.pop(session_id, None)
+        stale.detach()
 
     stream = TmuxStream(session.tmux_name, socket=tmux.socket)
     _wire_stream(conn, session_id, stream)
