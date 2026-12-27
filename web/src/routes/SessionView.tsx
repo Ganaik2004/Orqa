@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom'
 import { useServerStore } from '../store/store'
 import { StatusDot } from '../components/shared/StatusDot'
+import { TerminalPane } from '../components/terminal/TerminalPane'
 
 // One session's read-only facts — the honest answer to "what is this agent
 // doing?" without any write actions (those arrive in P10/P14).
@@ -41,6 +42,9 @@ export function SessionView() {
           </>
         )}
       </dl>
+      <div className="session-view__terminal">
+        <TerminalPane greeting={`orqa terminal\nsession: ${session.id}\n\n`} />
+      </div>
     </div>
   )
 }

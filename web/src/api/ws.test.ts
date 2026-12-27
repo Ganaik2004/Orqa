@@ -224,6 +224,85 @@ describe('WsClient', () => {
   })
 })
 
+describe('terminal messages', () => {
+  it('sendSessionOpen sends the session id and size', () => {
+    const sockets: FakeSocket[] = []
+    const client = makeClient(() => {}, sockets)
+    client.start()
+    sockets[0].opened()
+
+    client.sendSessionOpen('s1', 120, 30)
+
+    expect(sockets[0].sent).toEqual([
+      '{"type":"session:open","sessionId":"s1","cols":120,"rows":30}',
+    ])
+  })
+
+  it('sendSessionInput sends the keystrokes verbatim', () => {
+    const sockets: FakeSocket[] = []
+    const client = makeClient(() => {}, sockets)
+    client.start()
+    sockets[0].opened()
+
+    client.sendSessionInput('s1', 'echo hi\n')
+
+    expect(sockets[0].sent).toEqual([
+      '{"type":"session:input","sessionId":"s1","data":"echo hi\\n"}',
+    ])
+  })
+
+  it('sendSessionResize sends the new size', () => {
+    const sockets: FakeSocket[] = []
+    const client = makeClient(() => {}, sockets)
+    client.start()
+    sockets[0].opened()
+
+    client.sendSessionResize('s1', 140, 35)
+
+    expect(sockets[0].sent).toEqual([
+      '{"type":"session:resize","sessionId":"s1","cols":140,"rows":35}',
+    ])
+  })
+
+  it('sendSessionClose sends only the session id', () => {
+    const sockets: FakeSocket[] = []
+    const client = makeClient(() => {}, sockets)
+    client.start()
+    sockets[0].opened()
+
+    client.sendSessionClose('s1')
+
+    expect(sockets[0].sent).toEqual(['{"type":"session:close","sessionId":"s1"}'])
+  })
+
+  it('a typed listener hears its message and can unsubscribe', () => {
+    const seen: ServerMessage[] = []
+    const sockets: FakeSocket[] = []
+    const client = makeClient(() => {}, sockets)
+    const off = client.on('session:output', (message) => seen.push(message))
+    client.start()
+    const socket = sockets[0]
+    socket.opened()
+
+    socket.deliver('{"type":"session:output","sessionId":"s1","chunk":"hi"}')
+    expect(seen).toEqual([{ type: 'session:output', sessionId: 's1', chunk: 'hi' }])
+
+    off()
+    socket.deliver('{"type":"session:output","sessionId":"s1","chunk":"again"}')
+    expect(seen).toHaveLength(1)
+  })
+
+  it('sending while the line is down drops the message silently', () => {
+    const sockets: FakeSocket[] = []
+    const client = makeClient(() => {}, sockets)
+
+    // No start(): the socket is null, the page must not crash.
+    expect(() => client.sendSessionInput('s1', 'x')).not.toThrow()
+    expect(() => client.sendSessionClose('s1')).not.toThrow()
+    expect(sockets).toHaveLength(0)
+  })
+})
+
 describe('nextDelay', () => {
   it('grows exponentially and caps at the maximum', () => {
     const fixed = (): number => 0.5

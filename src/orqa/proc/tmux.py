@@ -170,6 +170,9 @@ class Tmux:
         args = ["resize-window", "-t", name, "-x", str(cols), "-y", str(rows)]
         self._run(args)
 
+    def set_option(self, target: str, name: str, value: str) -> None:
+            self._run(["set-option", "-t", target, name, value])
+
    
 
     

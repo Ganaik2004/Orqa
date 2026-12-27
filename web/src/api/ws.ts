@@ -48,6 +48,9 @@ export class WsClient {
   private socket: WsLike | null = null
   private attempts = 0
   private stopped = false
+  // The listening room: one set of listeners per message type. Any part of
+  // the page can subscribe to one type and unsubscribe cleanly on unmount.
+  private readonly listeners = new Map<string, Set<(message: ServerMessage) => void>>()
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private lastSeenAt = 0
@@ -90,6 +93,48 @@ export class WsClient {
     this.socket = null
   }
 
+  // Subscribe one listener to one message type. Returns an unsubscribe
+  // function — the caller's cleanup drops its seat in the room.
+  on(type: string, listener: (message: ServerMessage) => void): () => void {
+    let set = this.listeners.get(type)
+    if (!set) {
+      set = new Set()
+      this.listeners.set(type, set)
+    }
+    set.add(listener)
+    return () => {
+      set.delete(listener)
+    }
+  }
+
+  // The four terminal messages (P9). All four carry the session id — one
+  // socket carries traffic for many kitchens.
+
+  sendSessionOpen(sessionId: string, cols: number, rows: number): void {
+    this.send({ type: 'session:open', sessionId, cols, rows })
+  }
+
+  sendSessionInput(sessionId: string, data: string): void {
+    this.send({ type: 'session:input', sessionId, data })
+  }
+
+  sendSessionResize(sessionId: string, cols: number, rows: number): void {
+    this.send({ type: 'session:resize', sessionId, cols, rows })
+  }
+
+  sendSessionClose(sessionId: string): void {
+    this.send({ type: 'session:close', sessionId })
+  }
+
+  // The one door all four senders walk through. A message sent while the
+  // line is down is dropped silently: a keystroke during a reconnect has no
+  // kitchen to reach, and the page must never crash for the network's sins.
+  private send(message: Record<string, unknown>): void {
+    if (this.socket && this.socket.readyState === 1) {
+      this.socket.send(JSON.stringify(message))
+    }
+  }
+
   private connect(): void {
     if (this.stopped) return
     this.socket = this.socketFactory(this.url)
@@ -125,6 +170,9 @@ export class WsClient {
     const message = data as ServerMessage
     if (typeof message.type !== 'string' || message.type === '') return
     this.events.onMessage(message)
+    // The listening room hears every checked message too; each listener
+    // filters for its own session id.
+    this.listeners.get(message.type)?.forEach((listener) => listener(message))
   }
 
   private scheduleReconnect(): void {

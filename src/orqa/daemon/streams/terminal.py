@@ -23,6 +23,18 @@ class TmuxStream:
         self._closed = threading.Event()
         self._reader: threading.Thread | None = None
 
+    def _prepare_session(self) -> None:
+        """Hide the tmux status bar so the pane gets the full window height.
+
+        A visible status bar eats exactly one row: resize-window -y 40 gives
+        the pane 39 rows, and the shell inside reports 39. The reference
+        hides it for the same reason (its attach pre-flight sets 'status off').
+        """
+        try:
+            Tmux.with_socket(self.socket).set_option(self.tmux_name, "status", "off")
+        except TmuxError:
+            pass  # best effort: a missing option must not break the attach
+
 
     def attach(self , cols : int , rows : int) -> None:
         """Open a PTY, put a tmux attach-session client inside it, and start reading.
@@ -31,7 +43,9 @@ class TmuxStream:
             session itself is never touched: this is a client, not the session.
             """
         if self._closed.is_set():
+            
             return
+        self._prepare_session()
         master_fd, slave_fd = pty.openpty()
         self._set_pty_size(master_fd, cols, rows)
 
