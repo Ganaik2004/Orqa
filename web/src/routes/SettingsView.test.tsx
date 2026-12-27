@@ -1,13 +1,23 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SettingsView } from './SettingsView'
 import { useThemeStore } from '../store/theme'
+import { useServerStore } from '../store/store'
+
+vi.mock('../api/client', () => ({
+  getHealth: vi.fn().mockResolvedValue({ ok: true, version: '0.0.1', port: 7421, uptime: 0 }),
+  setProjectHidden: vi.fn(),
+  listProjects: vi.fn().mockResolvedValue([]),
+  listWorktrees: vi.fn().mockResolvedValue([]),
+  listSessions: vi.fn().mockResolvedValue([]),
+}))
 
 describe('SettingsView', () => {
   beforeEach(() => {
     localStorage.clear()
     useThemeStore.setState({ theme: 'dark' })
+    useServerStore.setState({ projects: [], worktrees: [], sessions: [], loading: false, error: null })
   })
 
   it('shows the four sections with appearance active by default', () => {
@@ -19,10 +29,17 @@ describe('SettingsView', () => {
     expect(screen.getByRole('radio', { name: 'Dark' })).toBeInTheDocument()
   })
 
-  it('switches to a section that has not shipped yet', async () => {
+  it('switches to the storage section', async () => {
     const user = userEvent.setup()
     render(<SettingsView />)
     await user.click(screen.getByRole('button', { name: 'Storage' }))
-    expect(screen.getByText(/next module/)).toBeInTheDocument()
+    expect(screen.getByText(/orqa keeps its data/)).toBeInTheDocument()
+  })
+
+  it('switches to the about section and shows the version', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView />)
+    await user.click(screen.getByRole('button', { name: 'About' }))
+    expect(await screen.findByText('0.0.1')).toBeInTheDocument()
   })
 })

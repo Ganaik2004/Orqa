@@ -48,6 +48,11 @@ export default defineConfig({
         target: process.env.VITE_DAEMON_TARGET ?? 'http://127.0.0.1:7421',
         ws: true,
       },
+      // /health is the one auth-exempt route and lives outside /api, so it
+      // needs its own proxy entry for the About section to reach it.
+      '/health': {
+        target: process.env.VITE_DAEMON_TARGET ?? 'http://127.0.0.1:7421',
+      },
     },
   },
 })

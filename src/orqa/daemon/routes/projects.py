@@ -12,6 +12,9 @@ class ProjectAddBody(BaseModel):
     name : str | None = None
     prefix : str | None = None
 
+class ProjectPatchBody(BaseModel):
+    hidden: bool
+
 def _raise_http(e : CliError) -> None:
     status = {ExitCode.NOT_FOUND : 404 , ExitCode.CONFLICT : 409}.get(e.exit_code , 400)
 
@@ -48,7 +51,14 @@ def projects_remove(request : Request , project_id : str) -> dict:
     request.app.state.bus.publish(ServerEvent(type =  "project:deleted" , payload = {"projectId" : project_id}))
     return {"removed" : project_id}
 
-
+@router.patch("/{project_id}")
+def projects_patch(request: Request, project_id: str, body: ProjectPatchBody) -> dict:
+    if not request.app.state.store.set_project_hidden(project_id, body.hidden):
+        raise HTTPException(status_code=404, detail=f"Project '{project_id}' not found.")
+    updated = request.app.state.store.get_project(project_id)
+    if updated is not None:
+        request.app.state.bus.publish(ServerEvent(type="project:updated", payload=updated.to_wire()))
+    return updated.to_wire()
 
 
 

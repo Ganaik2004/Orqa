@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { AppearanceSetting } from '../components/settings/AppearanceSetting'
+import { HiddenProjectsSetting } from '../components/settings/HiddenProjectsSetting'
+import { StorageSetting } from '../components/settings/StorageSetting'
+import { AboutSetting } from '../components/settings/AboutSetting'
 import './SettingsView.css'
 
 type SectionId = 'appearance' | 'projects' | 'storage' | 'about'
@@ -37,11 +40,10 @@ export function SettingsView() {
         ))}
       </aside>
       <div className="settings-view__content">
-        {selected === 'appearance' ? (
-          <AppearanceSetting />
-        ) : (
-          <p className="app__content-note">This section arrives in the next module.</p>
-        )}
+        {selected === 'appearance' && <AppearanceSetting />}
+        {selected === 'projects' && <HiddenProjectsSetting />}
+        {selected === 'storage' && <StorageSetting />}
+        {selected === 'about' && <AboutSetting />}
       </div>
     </div>
   )

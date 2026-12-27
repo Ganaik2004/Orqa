@@ -9,6 +9,7 @@ import type { Project, Session, Worktree } from '../api/types'
 
 vi.mock('../api/client', () => ({
   deleteProject: vi.fn(),
+  setProjectHidden: vi.fn(),
   createWorktree: vi.fn(),
   renameWorktree: vi.fn(),
   doneWorktree: vi.fn(),
@@ -19,7 +20,7 @@ vi.mock('../api/client', () => ({
   listSessions: vi.fn().mockResolvedValue([]),
 }))
 
-import { createSession, createWorktree, deleteProject, deleteWorktree, doneWorktree, renameWorktree } from '../api/client'
+import { createSession, createWorktree, deleteProject, deleteWorktree, doneWorktree, renameWorktree, setProjectHidden } from '../api/client'
 
 const project: Project = {
   id: 'p1',
@@ -69,12 +70,23 @@ describe('ProjectView delete project', () => {
     useServerStore.setState({ projects: [project], worktrees: [], sessions: [], loading: false, error: null })
     vi.mocked(deleteProject).mockReset()
     vi.mocked(deleteProject).mockResolvedValue({ removed: 'p1' })
+    vi.mocked(setProjectHidden).mockReset().mockResolvedValue(project)
   })
 
   it('renders the project and offers a delete button', () => {
     renderProject()
     expect(screen.getByText('demo')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete project' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hide project' })).toBeInTheDocument()
+  })
+
+  it('hides a project behind a confirm and navigates home', async () => {
+    const user = userEvent.setup()
+    renderProject()
+    await user.click(screen.getByRole('button', { name: 'Hide project' }))
+    await user.click(screen.getByRole('button', { name: 'Hide' }))
+    expect(await screen.findByText('home')).toBeInTheDocument()
+    expect(setProjectHidden).toHaveBeenCalledWith('p1', true)
   })
 
   it('asks for confirmation before deleting', async () => {

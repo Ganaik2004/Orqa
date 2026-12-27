@@ -168,7 +168,13 @@ class Store:
         self.conn.commit()
         if cur.rowcount==0:
             raise NotFoundError(f"Worktree '{worktree_id}' not found.")
-
+    def set_project_hidden(self, project_id: str, hidden: bool) -> bool:
+        cursor = self.conn.execute(
+            "UPDATE projects SET hidden = ? WHERE id = ?",
+            (1 if hidden else 0, project_id),
+        )
+        self.conn.commit()
+        return cursor.rowcount > 0
 
     def rename_worktree(self, worktree_id : str , name : str | None) -> None:
         cur = self.conn.execute(

@@ -75,3 +75,14 @@ def test_list_orders_oldest_first(tmp_path):
     app = build_app(store=store, tmux=Tmux(), version="0.0.1", port=7421, started_at=time.monotonic())
     client = TestClient(app)
     assert [p["id"] for p in client.get("/api/projects").json()] == ["older", "newer"]
+
+def test_hide_and_unhide_project(tmp_path):
+    client = _client(tmp_path)
+    client.post("/api/projects", json={"path": str(tmp_path), "name": "demo"})
+    assert client.patch("/api/projects/demo", json={"hidden": True}).json()["hidden"] is True
+    assert client.patch("/api/projects/demo", json={"hidden": False}).json()["hidden"] is False
+
+
+def test_hide_unknown_project_is_404(tmp_path):
+    response = _client(tmp_path).patch("/api/projects/missing", json={"hidden": True})
+    assert response.status_code == 404

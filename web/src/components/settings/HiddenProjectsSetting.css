@@ -1,0 +1,66 @@
+.hidden-projects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hidden-projects__heading {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--fg-primary);
+}
+
+.hidden-projects__description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--fg-secondary);
+  line-height: 1.5;
+}
+
+.hidden-projects__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hidden-projects__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.hidden-projects__name {
+  font-size: var(--font-size-base);
+  color: var(--fg-primary);
+}
+
+.hidden-projects__action {
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  background: var(--bg-secondary);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.hidden-projects__action:disabled {
+  color: var(--fg-muted);
+  cursor: default;
+}
+
+.hidden-projects__error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--danger);
+}

@@ -8,7 +8,7 @@ import { NewWorktreeDialog } from '../components/dialogs/NewWorktreeDialog'
 import { NewAgentDialog } from '../components/dialogs/NewAgentDialog'
 import { NewTerminalDialog } from '../components/dialogs/NewTerminalDialog'
 import { RenameDialog } from '../components/dialogs/RenameDialog'
-import { deleteProject, deleteWorktree, doneWorktree, renameWorktree } from '../api/client'
+import { deleteProject, deleteWorktree, doneWorktree, renameWorktree, setProjectHidden } from '../api/client'
 import { ApiError } from '../api/errors'
 
 // One project's detail: its worktrees, and each worktree's sessions with
@@ -26,6 +26,9 @@ export function ProjectView() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [hideOpen, setHideOpen] = useState(false)
+  const [hiding, setHiding] = useState(false)
+  const [hideError, setHideError] = useState<string | null>(null)
 
   const [newWorktreeOpen, setNewWorktreeOpen] = useState(false)
   const [renameTarget, setRenameTarget] = useState<Worktree | null>(null)
@@ -56,6 +59,22 @@ export function ProjectView() {
       else setDeleteError('Could not delete the project. Is the daemon running?')
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const handleHide = async () => {
+    setHiding(true)
+    setHideError(null)
+    try {
+      await setProjectHidden(project.id, true)
+      setHideOpen(false)
+      void load()
+      navigate('/')
+    } catch (err) {
+      if (err instanceof ApiError && err.detail) setHideError(err.detail)
+      else setHideError('Could not hide the project. Is the daemon running?')
+    } finally {
+      setHiding(false)
     }
   }
 
@@ -117,6 +136,9 @@ export function ProjectView() {
         <div className="project-view__actions">
           <button type="button" className="project-view__new" onClick={() => setNewWorktreeOpen(true)}>
             New worktree
+          </button>
+          <button type="button" className="project-view__new" onClick={() => setHideOpen(true)}>
+            Hide project
           </button>
           <button type="button" className="project-view__delete" onClick={() => setConfirmOpen(true)}>
             Delete project
@@ -201,6 +223,16 @@ export function ProjectView() {
         error={deleteError}
         onConfirm={() => void handleDeleteProject()}
         onCancel={() => setConfirmOpen(false)}
+      />
+      <ConfirmDialog
+        open={hideOpen}
+        title="Hide project"
+        message={`Hide "${project.name}"? You can unhide it later in Settings.`}
+        confirmLabel="Hide"
+        busy={hiding}
+        error={hideError}
+        onConfirm={() => void handleHide()}
+        onCancel={() => setHideOpen(false)}
       />
       {newWorktreeOpen ? (
         <NewWorktreeDialog

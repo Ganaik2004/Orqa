@@ -6,7 +6,7 @@ import type { Mode, Project, Session, Worktree } from './types'
 const CSRF_HEADER = 'x-orqa-csrf'
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
 }
 
@@ -102,6 +102,25 @@ export async function createProject(input: NewProjectInput): Promise<Project> {
 
 export async function deleteProject(projectId: string): Promise<{ removed: string }> {
   return request<{ removed: string }>(`/api/projects/${projectId}`, { method: 'DELETE' })
+}
+
+// One route serves both hide and unhide: the `hidden` flag is the only
+// change, so a single PATCH with a boolean is the honest shape.
+export async function setProjectHidden(projectId: string, hidden: boolean): Promise<Project> {
+  return request<Project>(`/api/projects/${projectId}`, { method: 'PATCH', body: { hidden } })
+}
+
+export interface HealthInfo {
+  ok: boolean
+  version: string
+  port: number
+  uptime: number
+}
+
+// /health is auth-exempt and not under /api — it is the one daemon fact the
+// browser can read without a session. The About section uses it.
+export async function getHealth(): Promise<HealthInfo> {
+  return request<HealthInfo>('/health')
 }
 
 export interface NewWorktreeInput {
