@@ -56,6 +56,10 @@ export function TerminalPane({ sessionId, sessionState, client }: TerminalPanePr
       fontSize: 14,
       fontFamily: 'monospace',
       scrollback: 10000,
+      // xterm 6 requires this opt-in before any "proposed" API — including
+      // the `unicode` object the Unicode11Addon activates. Without it the
+      // addon throws at load, which the unit-test fake happily masked.
+      allowProposedApi: true,
       theme: { background: '#0f0f0f', foreground: '#e5e5e5' },
     })
     termRef.current = term
@@ -86,6 +90,16 @@ export function TerminalPane({ sessionId, sessionState, client }: TerminalPanePr
       client.sendSessionInput(sessionId, data)
     })
 
+    // Resize: fit.fit() fires term.onResize synchronously when the size
+    // actually changes, so onResize is the single source of truth for the
+    // resize RPC — nothing else ever sends session:resize. Guarded by
+    // `opened`: the first fit during mount must not send a resize before
+    // the open went out.
+    let opened = false
+    const offResize = term.onResize(({ cols, rows }) => {
+      if (opened) client.sendSessionResize(sessionId, cols, rows)
+    })
+
     try {
       fit.fit()
     } catch {
@@ -103,11 +117,29 @@ export function TerminalPane({ sessionId, sessionState, client }: TerminalPanePr
     // Open AFTER the listener exists — the ordering rule.
     if (ATTACHABLE_STATES.includes(stateRef.current)) {
       client.sendSessionOpen(sessionId, term.cols, term.rows)
+      opened = true
     }
+
+    // Reconnect: every transition to online re-opens the view. This one
+    // rule covers every case: already-online at mount means no transition
+    // fires and the mount's open stands; connecting at mount means the
+    // mount's open was dropped silently and the first online opens; a
+    // drop-and-heal resets the terminal and asks tmux for a fresh repaint.
+    // A duplicate open is harmless by design — the daemon's open handler
+    // replaces stale streams (the module 6 rule).
+    const offStatus = client.onStatus((status) => {
+      if (status === 'online' && termRef.current && ATTACHABLE_STATES.includes(stateRef.current)) {
+        termRef.current.reset()
+        client.sendSessionOpen(sessionId, termRef.current.cols, termRef.current.rows)
+        opened = true
+      }
+    })
 
     return () => {
       observer.disconnect()
       offOutput()
+      offStatus()
+      offResize.dispose()
       dataDisposable.dispose()
       client.sendSessionClose(sessionId)
       term.dispose()

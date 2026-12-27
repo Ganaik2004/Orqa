@@ -51,6 +51,9 @@ export class WsClient {
   // The listening room: one set of listeners per message type. Any part of
   // the page can subscribe to one type and unsubscribe cleanly on unmount.
   private readonly listeners = new Map<string, Set<(message: ServerMessage) => void>>()
+  // The status room: connection transitions, not messages. The terminal
+  // pane uses it to re-open its view when a dropped line heals (P9 M10).
+  private readonly statusListeners = new Set<(status: 'online' | 'offline') => void>()
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private lastSeenAt = 0
@@ -107,6 +110,20 @@ export class WsClient {
     }
   }
 
+  // Subscribe to connection transitions: 'online' when a socket opens
+  // (including every reconnect), 'offline' when one drops (not when the
+  // client itself is stopped).
+  onStatus(listener: (status: 'online' | 'offline') => void): () => void {
+    this.statusListeners.add(listener)
+    return () => {
+      this.statusListeners.delete(listener)
+    }
+  }
+
+  private notifyStatus(status: 'online' | 'offline'): void {
+    this.statusListeners.forEach((listener) => listener(status))
+  }
+
   // The four terminal messages (P9). All four carry the session id — one
   // socket carries traffic for many kitchens.
 
@@ -143,6 +160,7 @@ export class WsClient {
       this.lastSeenAt = Date.now()
       this.startHeartbeat()
       this.events.onOpen?.()
+      this.notifyStatus('online')
     }
     this.socket.onmessage = (event) => {
       this.handleMessage(String(event.data))
@@ -152,6 +170,7 @@ export class WsClient {
       this.stopHeartbeat()
       this.events.onClose?.(event.code, event.reason)
       if (this.stopped) return
+      this.notifyStatus('offline')
       this.scheduleReconnect()
     }
   }
