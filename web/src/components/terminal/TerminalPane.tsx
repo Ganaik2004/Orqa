@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FitAddon } from '@xterm/addon-fit'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { Terminal } from '@xterm/xterm'
@@ -8,9 +8,9 @@ import '@xterm/xterm/css/xterm.css'
 import './TerminalPane.css'
 
 // The states a live view can attach to. A not_started session has no tmux
-// pane yet, and a done/exited one has nothing left — opening would only
-// earn an honest refusal. The overlays for those cases arrive in M11.
+// pane yet; a done/exited one has nothing left.
 const ATTACHABLE_STATES: SessionState[] = ['working', 'idle', 'waiting_for_human']
+const DEAD_STATES: SessionState[] = ['done', 'exited']
 
 // xterm.js answers terminal capability queries (DA1, DA2, DSR) by itself.
 // Those answers are machine talk BETWEEN terminals — forwarding them would
@@ -38,16 +38,27 @@ interface TerminalPaneProps {
 export function TerminalPane({ sessionId, sessionState, client }: TerminalPaneProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const termRef = useRef<Terminal | null>(null)
-  // The state at MOUNT time decides whether to open. Later state changes
-  // must NOT remount the terminal (the remount-churn rule), so the state is
-  // read through a ref, never through the effect's dependency list. The ref
-  // is synced in an effect — refs are touched outside render, never during.
+
+  // Display state — the honest answers to "why is the terminal not live?".
+  const [streamOpened, setStreamOpened] = useState(false)
+  const [gone, setGone] = useState(false)
+  // 'connecting' counts as online for the overlay's purposes: the pane shows
+  // "Connecting…" instead of a premature offline label.
+  const [online, setOnline] = useState(client.status !== 'offline')
+
   const stateRef = useRef(sessionState)
   useEffect(() => {
     stateRef.current = sessionState
   }, [sessionState])
 
+  // The mount decision: a not_started session has no pane yet, a dead one
+  // has nothing left. This boolean changes only on those boundary
+  // transitions, so working/idle/waiting flips never remount the terminal
+  // and never destroy its scrollback.
+  const mountable = sessionState !== 'not_started' && !DEAD_STATES.includes(sessionState)
+
   useEffect(() => {
+    if (!mountable) return undefined
     const host = hostRef.current
     if (!host) return undefined
 
@@ -81,6 +92,24 @@ export function TerminalPane({ sessionId, sessionState, client }: TerminalPanePr
         // equality checks would drop repeated chunks and merge same-tick
         // chunks, corrupting a live stream.
         termRef.current.write(String(message.chunk ?? ''))
+      }
+    })
+
+    // The stream's own announcements: opened clears the connecting layer;
+    // an error with reason "gone" flips the banner. A "transient" error is
+    // a hiccup, not a death — the reference's lesson: never merge the two.
+    const offOpened = client.on('session:opened', (message) => {
+      if (message.type === 'session:opened' && message.sessionId === sessionId) {
+        setStreamOpened(true)
+      }
+    })
+    const offError = client.on('session:error', (message) => {
+      if (
+        message.type === 'session:error' &&
+        message.sessionId === sessionId &&
+        message.reason === 'gone'
+      ) {
+        setGone(true)
       }
     })
 
@@ -128,16 +157,21 @@ export function TerminalPane({ sessionId, sessionState, client }: TerminalPanePr
     // A duplicate open is harmless by design — the daemon's open handler
     // replaces stale streams (the module 6 rule).
     const offStatus = client.onStatus((status) => {
+      setOnline(status === 'online')
       if (status === 'online' && termRef.current && ATTACHABLE_STATES.includes(stateRef.current)) {
         termRef.current.reset()
         client.sendSessionOpen(sessionId, termRef.current.cols, termRef.current.rows)
         opened = true
+        setStreamOpened(false)
+        setGone(false)
       }
     })
 
     return () => {
       observer.disconnect()
       offOutput()
+      offOpened()
+      offError()
       offStatus()
       offResize.dispose()
       dataDisposable.dispose()
@@ -145,7 +179,22 @@ export function TerminalPane({ sessionId, sessionState, client }: TerminalPanePr
       term.dispose()
       termRef.current = null
     }
-  }, [sessionId, client])
+  }, [sessionId, client, mountable])
 
-  return <div ref={hostRef} className="terminal-pane__host" />
+  const dead = DEAD_STATES.includes(sessionState) || gone
+  const showStarting = sessionState === 'not_started'
+  const showConnecting = mountable && !streamOpened && online && !dead
+  const showOffline = mountable && !online && !dead
+  const waitingHint = sessionState === 'waiting_for_human' && streamOpened && !dead
+
+  return (
+    <div className="terminal-pane">
+      {mountable ? <div ref={hostRef} className="terminal-pane__host" /> : null}
+      {showStarting ? <div className="terminal-pane__overlay">Starting…</div> : null}
+      {dead ? <div className="terminal-pane__banner">Session exited.</div> : null}
+      {showConnecting ? <div className="terminal-pane__overlay">Connecting…</div> : null}
+      {showOffline ? <div className="terminal-pane__overlay">Offline — reconnecting…</div> : null}
+      {waitingHint ? <div className="terminal-pane__hint">Waiting for your input</div> : null}
+    </div>
+  )
 }

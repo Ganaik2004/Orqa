@@ -175,6 +175,20 @@ describe('WsClient', () => {
     expect(socket.closedCode).toBe(1001)
   })
 
+  it('exposes the current status for late subscribers', () => {
+    const sockets: FakeSocket[] = []
+    const client = makeClient(() => {}, sockets)
+    expect(client.status).toBe('connecting')
+
+    client.start()
+    sockets[0].opened()
+    expect(client.status).toBe('online')
+
+    sockets[0].close(1006, 'drop')
+    expect(client.status).toBe('offline')
+    client.stop()
+  })
+
   it('reports connection transitions to status listeners', () => {
     const statuses: string[] = []
     const sockets: FakeSocket[] = []

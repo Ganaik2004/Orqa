@@ -48,6 +48,9 @@ export class WsClient {
   private socket: WsLike | null = null
   private attempts = 0
   private stopped = false
+  // The current connection state, exposed so a late subscriber can learn
+  // "am I online?" without waiting for the next transition.
+  private currentStatus: 'connecting' | 'online' | 'offline' = 'connecting'
   // The listening room: one set of listeners per message type. Any part of
   // the page can subscribe to one type and unsubscribe cleanly on unmount.
   private readonly listeners = new Map<string, Set<(message: ServerMessage) => void>>()
@@ -120,6 +123,10 @@ export class WsClient {
     }
   }
 
+  get status(): 'connecting' | 'online' | 'offline' {
+    return this.currentStatus
+  }
+
   private notifyStatus(status: 'online' | 'offline'): void {
     this.statusListeners.forEach((listener) => listener(status))
   }
@@ -159,6 +166,7 @@ export class WsClient {
       this.attempts = 0
       this.lastSeenAt = Date.now()
       this.startHeartbeat()
+      this.currentStatus = 'online'
       this.events.onOpen?.()
       this.notifyStatus('online')
     }
@@ -170,6 +178,7 @@ export class WsClient {
       this.stopHeartbeat()
       this.events.onClose?.(event.code, event.reason)
       if (this.stopped) return
+      this.currentStatus = 'offline'
       this.notifyStatus('offline')
       this.scheduleReconnect()
     }

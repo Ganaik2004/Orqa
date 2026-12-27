@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionState } from '../../api/types'
 import { WsClient } from '../../api/ws'
@@ -20,12 +20,16 @@ const h = vi.hoisted(() => {
     onDataDispose: vi.fn(),
     onResizeHandler: null as ((size: { cols: number; rows: number }) => void) | null,
     onResizeDispose: vi.fn(),
+    lastOptions: null as Record<string, unknown> | null,
   }
   class FakeTerminal {
     options: Record<string, unknown> = {}
     unicode: { activeVersion: string } | undefined = { activeVersion: '6' }
     cols = 80
     rows = 24
+    constructor(options: Record<string, unknown>) {
+      calls.lastOptions = options
+    }
     open = calls.open
     write = calls.write
     dispose = calls.dispose
@@ -107,6 +111,7 @@ beforeEach(() => {
   h.calls.onDataHandler = null
   h.calls.onResizeDispose.mockClear()
   h.calls.onResizeHandler = null
+  h.calls.lastOptions = null
   // jsdom has no ResizeObserver; the component only needs observe/disconnect.
   globalThis.ResizeObserver = class {
     observe = vi.fn()
@@ -180,14 +185,90 @@ describe('TerminalPane', () => {
     renderPane(client)
     expect(sockets[0].sent[0]).toContain('session:open')
 
-    sockets[0].close(1006, 'drop')
+    act(() => sockets[0].close(1006, 'drop'))
     vi.advanceTimersByTime(1000)
     expect(sockets).toHaveLength(2)
 
-    sockets[1].opened()
+    act(() => sockets[1].opened())
 
     expect(h.calls.reset).toHaveBeenCalledOnce()
     expect(sockets[1].sent).toEqual(['{"type":"session:open","sessionId":"s1","cols":80,"rows":24}'])
+  })
+
+  it('shows a connecting layer until the session opens', () => {
+    const { client, sockets } = makeClient()
+    sockets[0].opened()
+    renderPane(client)
+
+    expect(screen.getByText('Connecting…')).toBeTruthy()
+
+    act(() => sockets[0].deliver('{"type":"session:opened","sessionId":"s1"}'))
+    expect(screen.queryByText('Connecting…')).toBeNull()
+  })
+
+  it('a transient error keeps waiting, a gone error shows the banner', () => {
+    const { client, sockets } = makeClient()
+    sockets[0].opened()
+    renderPane(client)
+
+    act(() =>
+      sockets[0].deliver(
+        '{"type":"session:error","sessionId":"s1","message":"hiccup","reason":"transient"}',
+      ),
+    )
+    expect(screen.queryByText('Session exited.')).toBeNull()
+
+    act(() =>
+      sockets[0].deliver('{"type":"session:error","sessionId":"s1","message":"dead","reason":"gone"}'),
+    )
+    expect(screen.getByText('Session exited.')).toBeTruthy()
+  })
+
+  it('shows the exited banner for a dead session without mounting', () => {
+    const { client, sockets } = makeClient()
+    sockets[0].opened()
+    renderPane(client, 'exited')
+
+    expect(screen.getByText('Session exited.')).toBeTruthy()
+    expect(h.calls.open).not.toHaveBeenCalled()
+    expect(sockets[0].sent).toEqual([])
+  })
+
+  it('shows a starting layer for a not_started session', () => {
+    const { client, sockets } = makeClient()
+    sockets[0].opened()
+    renderPane(client, 'not_started')
+
+    expect(screen.getByText('Starting…')).toBeTruthy()
+    expect(h.calls.open).not.toHaveBeenCalled()
+    expect(sockets[0].sent).toEqual([])
+  })
+
+  it('shows the offline layer when the line drops', () => {
+    const { client, sockets } = makeClient()
+    sockets[0].opened()
+    renderPane(client)
+
+    act(() => sockets[0].close(1006, 'drop'))
+    expect(screen.getByText('Offline — reconnecting…')).toBeTruthy()
+  })
+
+  it('shows the waiting hint for waiting_for_human', () => {
+    const { client, sockets } = makeClient()
+    sockets[0].opened()
+    renderPane(client, 'waiting_for_human')
+
+    act(() => sockets[0].deliver('{"type":"session:opened","sessionId":"s1"}'))
+    expect(screen.getByText('Waiting for your input')).toBeTruthy()
+  })
+
+  it('caps the scrollback at 10000 lines and opts into proposed APIs', () => {
+    const { client, sockets } = makeClient()
+    sockets[0].opened()
+    renderPane(client)
+
+    expect(h.calls.lastOptions?.scrollback).toBe(10000)
+    expect(h.calls.lastOptions?.allowProposedApi).toBe(true)
   })
 
   it('closes the session and disposes the terminal on unmount', () => {
@@ -201,14 +282,5 @@ describe('TerminalPane', () => {
     expect(h.calls.dispose).toHaveBeenCalledOnce()
     expect(h.calls.onDataDispose).toHaveBeenCalledOnce()
     expect(h.calls.onResizeDispose).toHaveBeenCalledOnce()
-  })
-
-  it('does not open for a not-attachable state', () => {
-    const { client, sockets } = makeClient()
-    sockets[0].opened()
-    renderPane(client, 'not_started')
-
-    expect(h.calls.open).toHaveBeenCalledOnce() // the terminal still mounts
-    expect(sockets[0].sent).toEqual([]) // but no open goes out
   })
 })
