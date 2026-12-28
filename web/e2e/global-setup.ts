@@ -21,9 +21,11 @@ const VENV_ORQA = '/home/ganaik/orqa-sandbox/.venv/bin/orqa'
 const DRILL_HOME = '/tmp/orqa-e2e-home'
 const DRILL_PROJECT = `${DRILL_HOME}/proj`
 const LIVE_PROJECT = `${DRILL_HOME}/live-proj`
+const WORKFLOW_PROJECT = `${DRILL_HOME}/workflow-proj`
 const CODE_FILE = '/tmp/orqa-e2e-code.txt'
 const CODE_FILE_2 = '/tmp/orqa-e2e-code2.txt'
 const CODE_FILE_3 = '/tmp/orqa-e2e-code3.txt'
+const CODE_FILE_4 = '/tmp/orqa-e2e-code4.txt'
 const TOKEN_FILE = '/tmp/orqa-e2e-token.txt'
 const SESSION_FILE = '/tmp/orqa-e2e-session.txt'
 const WORKTREE_FILE = '/tmp/orqa-e2e-worktree.txt'
@@ -57,6 +59,7 @@ export default async function globalSetup() {
   rmSync(DRILL_HOME, { recursive: true, force: true })
   mkdirSync(DRILL_PROJECT, { recursive: true })
   mkdirSync(LIVE_PROJECT, { recursive: true })
+  mkdirSync(WORKFLOW_PROJECT, { recursive: true })
   await freeDrillPort()
   const env = {
     HOME: DRILL_HOME,
@@ -71,6 +74,15 @@ export default async function globalSetup() {
   await run(
     'git',
     ['-C', DRILL_PROJECT, '-c', 'user.name=drill', '-c', 'user.email=drill@example.invalid', 'commit', '--allow-empty', '-m', 'drill'],
+    env,
+  )
+
+  // The browser-only drill registers this repo itself — it is NOT seeded via
+  // the CLI, which is the whole point of the P10 workflow.
+  await run('git', ['-C', WORKFLOW_PROJECT, 'init', '-b', 'main'], env)
+  await run(
+    'git',
+    ['-C', WORKFLOW_PROJECT, '-c', 'user.name=drill', '-c', 'user.email=drill@example.invalid', 'commit', '--allow-empty', '-m', 'drill'],
     env,
   )
 
@@ -95,11 +107,14 @@ export default async function globalSetup() {
   const first = await run(VENV_ORQA, ['auth', 'login'], env)
   const second = await run(VENV_ORQA, ['auth', 'login'], env)
   const third = await run(VENV_ORQA, ['auth', 'login'], env)
+  const fourth = await run(VENV_ORQA, ['auth', 'login'], env)
   const code1 = lastLine(first)
   const code2 = lastLine(second)
   const code3 = lastLine(third)
+  const code4 = lastLine(fourth)
   writeFileSync(CODE_FILE, code1)
   writeFileSync(CODE_FILE_2, code2)
   writeFileSync(CODE_FILE_3, code3)
-  console.log(`[drill] daemon on 7422, project ${projectId}, worktree ${worktreeId}, session ${sessionId}, three codes minted`)
+  writeFileSync(CODE_FILE_4, code4)
+  console.log(`[drill] daemon on 7422, project ${projectId}, worktree ${worktreeId}, session ${sessionId}, four codes minted`)
 }
