@@ -173,6 +173,16 @@ export async function deleteWorktree(worktreeId: string): Promise<{ removed: str
   return request<{ removed: string }>(`/api/worktrees/${worktreeId}`, { method: 'DELETE' })
 }
 
+export async function reorderWorktree(
+  worktreeId: string,
+  sortOrder: number,
+): Promise<{ reordered: string; sortOrder: number }> {
+  return request<{ reordered: string; sortOrder: number }>(`/api/worktrees/${worktreeId}/reorder`, {
+    method: 'POST',
+    body: { sortOrder },
+  })
+}
+
 export interface NewSessionInput {
   worktreeId: string
   type: 'agent' | 'terminal'
@@ -197,6 +207,16 @@ export async function renameSession(
 
 export async function terminateSession(sessionId: string): Promise<{ survived: boolean }> {
   return request<{ survived: boolean }>(`/api/sessions/${sessionId}/terminate`, { method: 'POST' })
+}
+
+export async function reorderSession(
+  sessionId: string,
+  sortOrder: number,
+): Promise<{ reordered: string; sortOrder: number }> {
+  return request<{ reordered: string; sortOrder: number }>(`/api/sessions/${sessionId}/reorder`, {
+    method: 'POST',
+    body: { sortOrder },
+  })
 }
 
 export interface ModeInput {

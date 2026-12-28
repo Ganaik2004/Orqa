@@ -158,3 +158,18 @@ def test_done_marks_sessions(tmp_path, tmux):
     assert response.json() == {"ok": True, "updated": 1, "terminalsReleased": 1}
     assert store.get_session("ma-1-a-00112233").state is LifecycleState.DONE
     assert store.get_session("ma-1-t-00112233").state is LifecycleState.EXITED
+
+
+def test_reorder_worktree(tmp_path, tmux):
+    client, store = _client(tmp_path, tmux)
+    _seed_worktree(store, "ma-1")
+    response = client.post("/api/worktrees/ma-1/reorder", json={"sortOrder": 2.5})
+    assert response.status_code == 200
+    assert response.json() == {"reordered": "ma-1", "sortOrder": 2.5}
+    assert client.get("/api/worktrees/ma-1").json()["sortOrder"] == 2.5
+
+
+def test_reorder_unknown_worktree_is_404(tmp_path, tmux):
+    client, _ = _client(tmp_path, tmux)
+    response = client.post("/api/worktrees/ghost/reorder", json={"sortOrder": 1.0})
+    assert response.status_code == 404

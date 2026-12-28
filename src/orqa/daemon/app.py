@@ -10,6 +10,7 @@ from orqa.daemon.fanout import run_fanout
 from orqa.daemon.middleware import auth_middleware
 from orqa.daemon.routes.auth import OneTimeCodeStore
 from orqa.daemon.routes.auth import router as auth_router
+from orqa.daemon.routes.config import router as config_router
 from orqa.daemon.routes.doctor import router as doctor_router
 from orqa.daemon.routes.health import router as health_router
 from orqa.daemon.routes.modes import router as modes_router
@@ -17,7 +18,6 @@ from orqa.daemon.routes.projects import router as projects_router
 from orqa.daemon.routes.sessions import router as sessions_router
 from orqa.daemon.routes.worktrees import router as worktrees_router
 from orqa.daemon.routes.ws import router as ws_router
-from orqa.daemon.routes.config import router as config_router
 from orqa.daemon.ws_hub import WsHub
 from orqa.proc.tmux import Tmux
 from orqa.store.store import Store

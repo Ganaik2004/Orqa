@@ -1,16 +1,47 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { useServerStore } from '../../store/store'
 import type { Session, Worktree } from '../../api/types'
 import { StatusDot } from '../shared/StatusDot'
 import { NewProjectDialog } from '../dialogs/NewProjectDialog'
+import { reorderWorktree } from '../../api/client'
+import { reorderSortOrder } from '../../lib/reorder'
 import './LeftSidebar.css'
 
-// The read-only map of the daemon's world: projects -> worktrees -> sessions,
-// each session carrying its lifecycle dot. The component owns NO data
-// anymore — it reads slices of the shared store and triggers `load` once on
-// mount. P8's live updates will write into the store behind its back, and
-// this component will not change.
+// One draggable worktree row. The drag surface is the name; the sessions
+// inside stay ordinary Links. The parent's 4px activation distance means a
+// plain click never starts a drag.
+function SortableWorktreeRow({ wt, children }: { wt: Worktree; children: ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: wt.id,
+  })
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : 1,
+  }
+  return (
+    <div ref={setNodeRef} style={style} className="sidebar__worktree">
+      <p className="sidebar__worktree-name" {...attributes} {...listeners}>
+        {wt.name ?? wt.branch}
+      </p>
+      {children}
+    </div>
+  )
+}
+
+// The map of the daemon's world: projects -> worktrees -> sessions. P12 makes
+// worktrees draggable within their project — drag a row and the daemon
+// remembers the new order via the fractional sortOrder midpoint.
 export function LeftSidebar() {
   const projects = useServerStore((s) => s.projects)
   const worktrees = useServerStore((s) => s.worktrees)
@@ -19,6 +50,8 @@ export function LeftSidebar() {
   const error = useServerStore((s) => s.error)
   const load = useServerStore((s) => s.load)
   const [newProjectOpen, setNewProjectOpen] = useState(false)
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   useEffect(() => {
     void load()
@@ -48,6 +81,23 @@ export function LeftSidebar() {
     </Link>
   )
 
+  const handleWorktreeDragEnd = (projectId: string, event: DragEndEvent) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const ordered = (worktreesByProject.get(projectId) ?? [])
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+    const fromIndex = ordered.findIndex((w) => w.id === active.id)
+    const toIndex = ordered.findIndex((w) => w.id === over.id)
+    if (fromIndex === -1 || toIndex === -1) return
+    const result = reorderSortOrder(
+      ordered.map((w) => ({ id: w.id, sortOrder: w.sortOrder })),
+      fromIndex,
+      toIndex,
+    )
+    if (result) void reorderWorktree(result.id, result.sortOrder)
+  }
+
   return (
     <div className="sidebar">
       <button type="button" className="sidebar__new" onClick={() => setNewProjectOpen(true)}>
@@ -65,20 +115,31 @@ export function LeftSidebar() {
       {!loading && !error && visibleProjects.length === 0 && (
         <p className="sidebar__note">No projects yet. Create your first project.</p>
       )}
-      {visibleProjects.map((project) => (
-        <div key={project.id} className="sidebar__project">
-          <Link className="sidebar__project-name" to={`/project/${project.id}`}>
-            {project.name}
-          </Link>
-          {(worktreesByProject.get(project.id) ?? []).map((wt) => (
-            <div key={wt.id} className="sidebar__worktree">
-              <p className="sidebar__worktree-name">{wt.name ?? wt.branch}</p>
-              {(sessionsByWorktree.get(wt.id) ?? []).map(sessionRow)}
-            </div>
-          ))}
-          {(sessionsByWorktree.get(`project:${project.id}`) ?? []).map(sessionRow)}
-        </div>
-      ))}
+      {visibleProjects.map((project) => {
+        const orderedWorktrees = (worktreesByProject.get(project.id) ?? [])
+          .slice()
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+        return (
+          <div key={project.id} className="sidebar__project">
+            <Link className="sidebar__project-name" to={`/project/${project.id}`}>
+              {project.name}
+            </Link>
+            <DndContext sensors={sensors} onDragEnd={(e) => handleWorktreeDragEnd(project.id, e)}>
+              <SortableContext
+                items={orderedWorktrees.map((w) => w.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {orderedWorktrees.map((wt) => (
+                  <SortableWorktreeRow key={wt.id} wt={wt}>
+                    {(sessionsByWorktree.get(wt.id) ?? []).map(sessionRow)}
+                  </SortableWorktreeRow>
+                ))}
+              </SortableContext>
+            </DndContext>
+            {(sessionsByWorktree.get(`project:${project.id}`) ?? []).map(sessionRow)}
+          </div>
+        )
+      })}
       {newProjectOpen ? (
         <NewProjectDialog
           open

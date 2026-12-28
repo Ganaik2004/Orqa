@@ -11,6 +11,7 @@ vi.mock('../../api/client', () => ({
   listWorktrees: vi.fn(),
   listSessions: vi.fn(),
   createProject: vi.fn(),
+  reorderWorktree: vi.fn(),
 }))
 
 import { listProjects, listSessions, listWorktrees } from '../../api/client'

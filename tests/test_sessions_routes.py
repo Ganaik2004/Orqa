@@ -209,3 +209,17 @@ def test_rename_unknown_session_is_404(tmp_path, tmux):
     client, _ = _client(tmp_path, tmux)
     response = client.post("/api/sessions/ghost/rename", json={"name": "X"})
     assert response.status_code == 404
+
+def test_reorder_session(tmp_path, tmux):
+    client, store = _client(tmp_path, tmux)
+    store.add_session(_session())
+    response = client.post("/api/sessions/ma-1-a-00112233/reorder", json={"sortOrder": 2.5})
+    assert response.status_code == 200
+    assert response.json() == {"reordered": "ma-1-a-00112233", "sortOrder": 2.5}
+    assert client.get("/api/sessions/ma-1-a-00112233").json()["sortOrder"] == 2.5
+
+
+def test_reorder_unknown_session_is_404(tmp_path, tmux):
+    client, _ = _client(tmp_path, tmux)
+    response = client.post("/api/sessions/ghost/reorder", json={"sortOrder": 1.0})
+    assert response.status_code == 404

@@ -17,6 +17,9 @@ class SendBody(BaseModel):
 class RenameBody(BaseModel):
     name : str
 
+class SessionReorderBody(BaseModel):
+    sortOrder: float
+
 class SpawnBody(BaseModel):
     worktreeId: str
     type: str = "agent"
@@ -120,6 +123,16 @@ def sessions_spawn(request : Request , body : SpawnBody) -> dict:
         raise_http(e)
     request.app.state.bus.publish(ServerEvent(type = "session:created" , payload = session.to_wire()))
     return {**session.to_wire(), "ready": ready, "readySignal": ready_signal}
+
+
+@router.post("/{session_id}/reorder")
+def sessions_reorder(request: Request, session_id: str, body: SessionReorderBody) -> dict:
+    if not request.app.state.store.set_session_sort_order(session_id, body.sortOrder):
+        raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
+    updated = request.app.state.store.get_session(session_id)
+    if updated is not None:
+        request.app.state.bus.publish(ServerEvent(type="session:updated", payload=updated.to_wire()))
+    return {"reordered": session_id, "sortOrder": body.sortOrder}
 
 
 

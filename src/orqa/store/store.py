@@ -318,6 +318,23 @@ class Store:
         self.conn.commit()
         if cur.rowcount == 0:
             raise NotFoundError(f"Worktree '{worktree_id}' not found.")
+    
+    def set_worktree_sort_order(self, worktree_id: str, sort_order: float) -> bool:
+        cursor = self.conn.execute(
+            "UPDATE worktrees SET sortOrder = ? WHERE id = ?",
+            (sort_order, worktree_id),
+        )
+        self.conn.commit()
+        return cursor.rowcount > 0
+
+
+    def set_session_sort_order(self, session_id: str, sort_order: float) -> bool:
+        cursor = self.conn.execute(
+            "UPDATE sessions SET sortOrder = ? WHERE id = ?",
+            (sort_order, session_id),
+        )
+        self.conn.commit()
+        return cursor.rowcount > 0
 
 
     
