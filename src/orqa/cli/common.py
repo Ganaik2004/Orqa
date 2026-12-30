@@ -1,22 +1,7 @@
-import os
-
-from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 from orqa.types import Session, Worktree
 
 from .output import die
-
-
-def default_tmux() -> Tmux:
-    """The tmux connection every CLI command uses.
-
-    ORQA_TMUX_SOCKET isolates tests; production uses the default socket.
-    """
-    socket = os.environ.get("ORQA_TMUX_SOCKET")
-    if socket:
-        return Tmux.with_socket(socket)
-    return Tmux()
-
 
 def session_or_die(store: Store, session_id: str) -> Session:
     session = store.get_session(session_id)

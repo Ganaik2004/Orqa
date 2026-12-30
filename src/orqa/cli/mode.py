@@ -22,7 +22,7 @@ def ls(json: bool = typer.Option(False, "--json", help="Emit a single JSON value
 @app.command("add")
 def add(
     name: str = typer.Option(..., "--name", help="Mode name (1-64 chars)."),
-    cli: str = typer.Option("command-code", "--cli", help="Agent CLI for this mode."),
+    cli: str = typer.Option("claude", "--cli", help="Agent CLI for this mode."),
     context: str | None = typer.Option(None, "--context", help="Behavior instructions."),
     context_file: str | None = typer.Option(None, "--context-file", help="Read context from a file."),
     model: str | None = typer.Option(None, "--model", help="Optional model identifier."),

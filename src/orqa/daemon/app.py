@@ -19,14 +19,12 @@ from orqa.daemon.routes.sessions import router as sessions_router
 from orqa.daemon.routes.worktrees import router as worktrees_router
 from orqa.daemon.routes.ws import router as ws_router
 from orqa.daemon.ws_hub import WsHub
-from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
-def build_app(store : Store ,tmux : Tmux, version : str , port : int , started_at : float , auth : AuthState | None = None) -> FastAPI:
+def build_app(store : Store, version : str , port : int , started_at : float , auth : AuthState | None = None) -> FastAPI:
     app = FastAPI(title = "orqa daemon" , lifespan=lifespan)
     app.state.store = store
-    app.state.tmux = tmux
     app.state.version = version
     app.state.port = port
     app.state.started_at = started_at

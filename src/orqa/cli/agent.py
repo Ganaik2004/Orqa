@@ -6,15 +6,13 @@ from pathlib import Path
 import typer
 
 from orqa.cli.client import get, post
-from orqa.cli.common import default_tmux
 from orqa.cli.output import die, print_json, print_table, success, warn
-from orqa.types import Channel
 
 app = typer.Typer(name="agent", help="Manage AI agent sessions.")
 
 SETTLE_STATES = ("idle", "waiting_for_human")
 SETTLE_POLL_S = 0.5
-SPAWN_TIMEOUT_S = 30.0  # spawn waits for the plugin's ready signal (15 s fallback) + tmux startup
+SPAWN_TIMEOUT_S = 30.0
 
 
 def _resolve_prompt(prompt: str | None, prompt_file: str | None) -> str | None:
@@ -24,13 +22,6 @@ def _resolve_prompt(prompt: str | None, prompt_file: str | None) -> str | None:
         return Path(prompt_file).read_text(encoding="utf-8")
     except OSError as e:
         die(f"Cannot read the prompt file: {e}", 1)
-
-
-def _parse_channel(raw: str) -> Channel:
-    try:
-        return Channel(raw)
-    except ValueError:
-        die(f"Unknown channel '{raw}' (use tmux or json).", 1)
 
 
 def _wait_settled(session_id: str, timeout_ms: int) -> bool:
@@ -52,10 +43,8 @@ def create(
     name: str | None = typer.Option(None, "--name", help="Display name."),
     mode: str | None = typer.Option(None, "--mode", help="Mode id."),
     model: str | None = typer.Option(None, "--model", help="Model override."),
-    channel: str = typer.Option("tmux", "--channel", help="Channel: tmux or json."),
 ) -> None:
     prompt = _resolve_prompt(prompt, prompt_file)
-    channel_enum = _parse_channel(channel)
 
     body = post(
         "/sessions",
@@ -66,7 +55,6 @@ def create(
             "name": name,
             "mode": mode,
             "model": model,
-            "channel": channel_enum.value,
         },
         timeout=SPAWN_TIMEOUT_S,
     ).json()
@@ -84,42 +72,12 @@ def send(
     message: str = typer.Argument(..., help="Message to deliver."),
     wait: bool = typer.Option(False, "--wait", help="Block until the agent settles again."),
     timeout: int = typer.Option(60_000, "--timeout", help="Milliseconds to wait (with --wait)."),
-    queue: bool = typer.Option(False, "--queue", help="Accepted for parity; no effect on tmux."),
 ) -> None:
     post(f"/sessions/{session_id}/send", {"data": message})
 
     if wait:
         if not _wait_settled(session_id, timeout):
             warn("The agent did not signal ready within the timeout.")
-        print(get(f"/sessions/{session_id}/output", lines=50).json()["output"])
-
-
-@app.command("output")
-def output(
-    session_id: str = typer.Argument(..., help="Session id."),
-    lines: int = typer.Option(100, "--lines", help="Number of lines to read."),
-) -> None:
-    print(get(f"/sessions/{session_id}/output", lines=lines).json()["output"])
-
-
-@app.command("attach")
-def attach(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    """Attach stays local: it is your terminal joining the tmux socket, not a daemon job."""
-    session = get(f"/sessions/{session_id}").json()
-    default_tmux().attach_session(session["tmuxName"])
-
-
-@app.command("terminate")
-def terminate(session_id: str = typer.Argument(..., help="Session id.")) -> None:
-    session = get(f"/sessions/{session_id}").json()
-    if session["isMain"]:
-        die("Cannot terminate the main session — create another session first.", 2)
-
-    body = post(f"/sessions/{session_id}/terminate").json()
-
-    if body["survived"]:
-        warn(f"Tmux session '{session['tmuxName']}' survived the kill — check it manually.")
-    success(f"Terminated session: {session_id}")
 
 
 @app.command("ls")
@@ -154,7 +112,6 @@ def info(
         ["Worktree", session["worktreeId"] or ""],
         ["Type", session["type"]],
         ["State", session["state"]],
-        ["Tmux", session["tmuxName"]],
     ]
     print_table(["Field", "Value"], rows)
 

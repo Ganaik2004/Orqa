@@ -108,5 +108,5 @@ def done(worktree_id: str = typer.Argument(..., help="Worktree id.")) -> None:
     body = post(f"/worktrees/{worktree_id}/done").json()
     success(
         f"Worktree marked as done: {worktree_id} "
-        f"({body['updated']} agent session(s) done, {body['terminalsReleased']} terminal(s) released)"
+        f"({body['updated']} agent session(s) done)"
     )

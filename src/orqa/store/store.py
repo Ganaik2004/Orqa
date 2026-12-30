@@ -3,7 +3,7 @@ import sqlite3
 from pathlib import Path
 
 from orqa.errors import ConflictError, NotFoundError
-from orqa.types import Channel, LifecycleState, Project, Session, SessionNameSource, SessionType, Worktree
+from orqa.types import LifecycleState, Project, WorktreeStatus, Worktree
 
 from .schema import ensure_schema
 
@@ -12,33 +12,27 @@ the store.py is the single gate way to .orqa.db . Nothing else writes SQL.
 
 """
 
-def _parse_session_type(value: str) -> SessionType:
-    return SessionType.TERMINAL if value == "terminal" else SessionType.AGENT
+# def _parse_session_type(value: str) -> SessionType:
+#     return  SessionType.AGENT
 
 
-def _parse_lifecycle_state(value: str) -> LifecycleState:
-    try:
-        return LifecycleState(value)
-    except ValueError:
-        return LifecycleState.IDLE
+# def _parse_lifecycle_state(value: str) -> LifecycleState:
+#     try:
+#         return LifecycleState(value)
+#     except ValueError:
+#         return LifecycleState.IDLE
 
 
-def _parse_name_source(value: str | None) -> SessionNameSource | None:
-    if value is None:
-        return None
-    try:
-        return SessionNameSource(value)
-    except ValueError:
-        return None
+# def _parse_name_source(value: str | None) -> SessionNameSource | None:
+#     if value is None:
+#         return None
+#     try:
+#         return SessionNameSource(value)
+#     except ValueError:
+#         return None
 
 
-def _parse_channel(value: str | None) -> Channel | None:
-    if value is None:
-        return None
-    try:
-        return Channel(value)
-    except ValueError:
-        return None
+
 
 def data_home() -> Path:
     """This function is only giving you the path where the database file shoudl be there."""
@@ -124,8 +118,8 @@ class Store:
 
             "INSERT INTO worktrees "
             "(id, projectId, name, branch, baseBranch, baseSha, createdAt, pinnedAt,"
-            " hiddenAt, sortOrder, terminalSeq, agentSeq, branchIsPlaceholder) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)",
+            " hiddenAt, sortOrder, agentSeq, branchIsPlaceholder) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
             (
                 worktree.id,
                 worktree.project_id,
@@ -207,35 +201,26 @@ class Store:
             raise ConflictError(f"Session '{session.id}' already exists.", session.id)
         self.conn.execute(
             "INSERT INTO sessions "
-            "(id, worktreeId, projectId, isMain, sortOrder, type, modeId, name, nameSource,"
-            " tmuxName, useTmux, channel, state, reason, lastTransitionAt,"
-            " transcriptKind, transcriptPath, agentChatId, modelOverride, pinnedAt,"
-            " initialPrompt, archivedAt, handoffSummary) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "(id, worktreeId, projectId, sortOrder, type, modeId, name, nameSource,"
+            " state, reason, lastTransitionAt, modelOverride, pinnedAt,"
+            " initialPrompt, archivedAt) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 session.id,
                 session.worktree_id,
                 session.project_id,
-                int(session.is_main),
                 session.sort_order,
                 session.type.value,
                 session.mode_id,
                 session.name,
                 session.name_source.value if session.name_source else None,
-                session.tmux_name,
-                int(session.use_tmux),
-                session.channel.value if session.channel else None,
                 session.state.value,
                 session.reason,
                 session.last_transition_at,
-                session.transcript_kind,
-                session.transcript_path,
-                session.agent_chat_id,
                 session.model_override,
                 session.pinned_at,
                 session.initial_prompt,
                 session.archived_at,
-                session.handoff_summary,
             ),
         )
         self.conn.commit()
@@ -303,22 +288,6 @@ class Store:
         if cur.rowcount == 0:
             raise NotFoundError(f"Worktree '{worktree_id}' not found.")
 
-    def get_next_terminal_seq(self , worktree_id : str) -> int:
-        row = self.conn.execute(
-            "SELECT terminalSeq FROM worktrees WHERE id = ?" , (worktree_id,)
-        ).fetchone()
-        if row is None:
-            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
-        return int(row["terminalSeq"])
-
-    def set_next_terminal_seq(self , worktree_id : str , seq : int) -> None:
-        cur = self.conn.execute(
-            "UPDATE worktrees SET terminalSeq = ? WHERE id = ?" , (seq , worktree_id)
-        )
-        self.conn.commit()
-        if cur.rowcount == 0:
-            raise NotFoundError(f"Worktree '{worktree_id}' not found.")
-    
     def set_worktree_sort_order(self, worktree_id: str, sort_order: float) -> bool:
         cursor = self.conn.execute(
             "UPDATE worktrees SET sortOrder = ? WHERE id = ?",
@@ -339,58 +308,45 @@ class Store:
 
     
     @staticmethod
-    def _row_to_worktree(row:sqlite3.Row) -> Worktree:
-        return Worktree(
-            id=row["id"],
-            project_id=row["projectId"],
-            name=row["name"],
-            branch=row["branch"],
-            base_branch=row["baseBranch"],
-            base_sha=row["baseSha"],
-            created_at=row["createdAt"],
-            pinned_at=row["pinnedAt"],
-            hidden_at=row["hiddenAt"],
-            sort_order=row["sortOrder"],
-            branch_is_placeholder=bool(row["branchIsPlaceholder"]),
-        )
-
-    @staticmethod
     def _row_to_project(row: sqlite3.Row) -> Project:
         return Project(
             id=row["id"],
-            name=row["id"],
-            path=row["absolutePath"],
-            prefix=row["prefix"],
-            is_git=bool(row["isGit"]),
-            default_branch=row["defaultBranch"],
+            name=row["name"],
+            repo_path=row["repoPath"],
             created_at=row["createdAt"],
             hidden=bool(row["hidden"]),
         )
 
+
     @staticmethod
-    def _row_to_session(row: sqlite3.Row) -> Session:
-        return Session(
+    def _row_to_worktree(row: sqlite3.Row) -> Worktree:
+        return Worktree(
+            id=row["id"],
+            project_id=row["projectId"],
+            name=row["name"],
+            label=row["label"],
+            branch=row["branch"],
+            base_branch=row["baseBranch"],
+            path=row["path"],
+            status=WorktreeStatus(row["status"]),
+            created_at=row["createdAt"],
+        )
+
+
+    @staticmethod
+    def _row_to_session(row: sqlite3.Row) -> AgentSession:
+        return AgentSession(
             id=row["id"],
             worktree_id=row["worktreeId"],
             project_id=row["projectId"],
-            is_main=bool(row["isMain"]),
-            sort_order=row["sortOrder"],
-            type=_parse_session_type(row["type"]),
-            mode_id=row["modeId"],
             name=row["name"],
-            name_source=_parse_name_source(row["nameSource"]),
-            tmux_name=row["tmuxName"],
-            use_tmux=bool(row["useTmux"]),
-            channel=_parse_channel(row["channel"]),
-            state=_parse_lifecycle_state(row["state"]),
-            reason=row["reason"],
-            last_transition_at=row["lastTransitionAt"],
-            transcript_kind=row["transcriptKind"],
-            transcript_path=row["transcriptPath"],
-            agent_chat_id=row["agentChatId"],
-            model_override=row["modelOverride"],
-            pinned_at=row["pinnedAt"],
-            initial_prompt=row["initialPrompt"],
-            archived_at=row["archivedAt"],
-            handoff_summary=row["handoffSummary"],
+            cli=row["cli"],
+            status=LifecycleState(row["status"]),
+            acp_session_id=row["acpSessionId"],
+            pid=row["pid"],
+            rules_source=row["rulesSource"],
+            exit_reason=row["exitReason"],
+            created_at=row["createdAt"],
+            updated_at=row["updatedAt"],
+            last_activity_at=row["lastActivityAt"],
         )

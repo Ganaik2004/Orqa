@@ -1,5 +1,4 @@
 from enum import StrEnum
-
 from pydantic import BaseModel, ConfigDict
 
 """ The Database  , Json accept the CamelCase format while python object need snake_case """
@@ -14,33 +13,33 @@ class Project(BaseModel):
     model_config = ConfigDict(alias_generator=_to_camel, populate_by_name=True)
     id: str
     name: str
-    path: str
+    repo_path: str
     prefix: str
-    is_git: bool
-    default_branch: str | None = None
     created_at: str
     hidden: bool = False
 
     def to_wire(self) -> dict:
         return self.model_dump(by_alias=True, exclude_none=True)
 
+class WorktreeStatus(StrEnum):
+    ACTIVE = "active"
+    DONE = "done"
 
 class Worktree(BaseModel):
     model_config = ConfigDict(alias_generator=_to_camel, populate_by_name=True)
     id: str
     project_id: str
     name: str | None = None
+    label : str 
     branch: str
-    branch_is_placeholder: bool = False
     base_branch: str | None = None
-    base_sha: str | None = None
+    path : str
+    status : WorktreeStatus = WorktreeStatus.ACTIVE
     created_at: str
-    pinned_at: str | None = None
     hidden_at: str | None = None
-    sort_order: float
-
+   
     def to_wire(self) -> dict:
-        return self.model_dump(by_alias=True, exclude_none=True)
+        return self.model_dump(mode = "json",by_alias=True, exclude_none=True)
 
 
 
@@ -54,64 +53,81 @@ class LifecycleState(StrEnum):
     EXITED = "exited"
 
 
-class SessionType(StrEnum):
-    AGENT = "agent"
-    TERMINAL = "terminal"
-
-
-class SessionNameSource(StrEnum):
-    AUTO = "auto"
-    USER = "user"
-
-
-class Channel(StrEnum):
-    TMUX = "tmux"
-    PTY = "pty"
-    JSON = "json"
-
-
-class Session(BaseModel):
+class AgentSession(BaseModel):
     model_config = ConfigDict(alias_generator=_to_camel, populate_by_name=True)
     id: str
     worktree_id: str | None = None
     project_id: str
-    is_main: bool = False
-    sort_order: float
-    type: SessionType
-    mode_id: str | None = None
     name: str | None = None
-    name_source: SessionNameSource | None = None
-    tmux_name: str
-    use_tmux: bool
-    channel: Channel | None = None
-    state: LifecycleState
-    reason: str | None = None
-    last_transition_at: str
-    transcript_kind: str | None = None
-    transcript_path: str | None = None
-    agent_chat_id: str | None = None
-    model_override: str | None = None
-    pinned_at: str | None = None
-    initial_prompt: str | None = None
-    archived_at: str | None = None
-    handoff_summary: str | None = None
+    cli: str = "claude"
+    status: LifecycleState
+    acp_session_id: str | None = None
+    pid: int | None = None
+    rules_source: str | None = None
+    exit_reason: str | None = None
+    created_at: str
+    updated_at: str
+    last_activity_at: str
 
     def to_wire(self) -> dict:
         return self.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
+class ChatEventType(StrEnum):
+    USER_MESSAGE = "user_message"
+    AGENT_MESSAGE = "agent_message"
+    TOOL_CALL = "tool_call"
+    THINKING = "thinking"
+    PLAN = "plan"
+    PERMISSION = "permission"
+    ERROR = "error"
+    SYSTEM = "system"
 
-class Mode(BaseModel):
+class ChatEvent(BaseModel):
     model_config = ConfigDict(alias_generator=_to_camel,populate_by_name=True)
-    id : str
-    name : str
-    cli : str
-    context : str 
-    created_at : str
-    model : str | None = None
+    id: str
+    session_id: str
+    seq: int
+    rev: int = 1
+    type: ChatEventType
+    content: dict
+    delivery_state: str | None = None
+    created_at: str
 
     def to_wire(self) -> dict:
-        return self.model_dump(by_alias=True , exclude_none = True)
+        return self.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+class PermissionStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    DENIED = "denied"
+    EXPIRED = "expired"
+
+
+class PermissionRequest(BaseModel):
+    model_config = ConfigDict(alias_generator=_to_camel, populate_by_name=True)
+    id: str
+    session_id: str
+    request: dict
+    status: PermissionStatus
+    created_at: str
+    resolved_at: str | None = None
+
+    def to_wire(self) -> dict:
+        return self.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+
+# class Mode(BaseModel):
+#     model_config = ConfigDict(alias_generator=_to_camel,populate_by_name=True)
+#     id : str
+#     name : str
+#     cli : str
+#     context : str 
+#     created_at : str
+#     model : str | None = None
+
+#     def to_wire(self) -> dict:
+#         return self.model_dump(by_alias=True , exclude_none = True)
 
 
 

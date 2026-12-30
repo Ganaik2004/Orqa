@@ -1,10 +1,11 @@
 import json
 import secrets
 
-from orqa.agents.registry import SUPPORTED_CLIS
 from orqa.store.store import data_home
 from orqa.timeutil import now_iso, now_ms
 from orqa.types import Mode
+
+SUPPORTED_CLIS = ["claude"]
 
 MAX_MODES = 20
 MAX_NAME_LEN = 64
@@ -118,7 +119,7 @@ def ensure_starter_modes() -> list[Mode]:
         if len(modes) >= MAX_MODES:
             break
 
-        mode = add_mode(name = entry["name"] , cli = "command-code" , context=entry["context"])
+        mode = add_mode(name = entry["name"] , cli = "claude" , context=entry["context"])
 
         modes.append(mode)
 
@@ -164,7 +165,7 @@ def reset_mode(mode_id: str) -> Mode | None:
             if starter is None:
                 raise ValueError(f"Mode '{mode.name}' has no built-in default to reset to.")
             mode.context = starter["context"]
-            mode.cli = "command-code"
+            mode.cli = "claude"
             save_modes(modes)
             return mode
     return None

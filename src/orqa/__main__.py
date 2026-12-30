@@ -1,7 +1,7 @@
 import typer
 
 from orqa import __version__
-from orqa.cli import agent, auth, daemon, doctor, mode, project, status, summary, terminal, worktree
+from orqa.cli import agent, auth, daemon, doctor, mode, project, status, summary, worktree
 
 app = typer.Typer(
     name="orqa",
@@ -12,7 +12,6 @@ app = typer.Typer(
 app.add_typer(project.app, name="project")
 app.add_typer(worktree.app, name="worktree")
 app.add_typer(agent.app, name="agent")
-app.add_typer(terminal.app, name="terminal")
 app.add_typer(mode.app , name = "mode")
 app.add_typer(status.app , name = "status")
 app.add_typer(summary.app , name="summary")

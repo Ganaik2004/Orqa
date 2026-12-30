@@ -35,7 +35,6 @@ def worktrees_create(request: Request, body: WorktreeCreateBody) -> dict:
     try:
         worktree = create_worktree(
             request.app.state.store,
-            request.app.state.tmux,
             project_id=body.projectId,
             name=body.name,
             base=body.base,
@@ -85,26 +84,18 @@ def worktrees_done(request: Request, worktree_id: str) -> dict:
         raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
 
     updated = 0
-    terminals_released = 0
+  
     for session in request.app.state.store.get_sessions_for_worktree(worktree_id):
         if session.type is SessionType.AGENT:
             if session.state is LifecycleState.DONE:
                 continue
-            request.app.state.tmux.kill_session(session.tmux_name)
             request.app.state.store.update_session_state(session.id, LifecycleState.DONE, None, now_iso())
             request.app.state.bus.publish(ServerEvent(type = "session:state" , payload = {"sessionId" : session.id , "state" :
   LifecycleState.DONE.value}))
             updated += 1
-        else:
-            if session.state is LifecycleState.EXITED:
-                continue
-            request.app.state.tmux.kill_session(session.tmux_name)
-            request.app.state.store.update_session_state(session.id, LifecycleState.EXITED, None, now_iso())
-            request.app.state.bus.publish(ServerEvent(type = "session:state" ,
-                                                       payload = {"sessionId" : session.id , "state" : LifecycleState.EXITED.value}))
-            terminals_released += 1
+        
 
-    return {"ok": True, "updated": updated, "terminalsReleased": terminals_released}
+    return {"ok": True, "updated": updated}
 
 
 

@@ -1,11 +1,9 @@
-from orqa.agents.session_service import create_main_session, spawn_terminal
+
 from orqa.errors import CliError, ConflictError, ExitCode, NotFoundError
 from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
-from orqa.git_utils.worktree_service import create_worktree_record, worktree_path
-from orqa.proc.tmux import Tmux, TmuxError
+from orqa.git_utils.worktree_service import create_worktree_record
 from orqa.store.store import Store
-from orqa.timeutil import now_iso
-from orqa.types import LifecycleState, Worktree
+from orqa.types import  Worktree
 
 
 def list_worktrees(store : Store , project_id : str | None) -> list[Worktree]:
@@ -23,7 +21,6 @@ def get_worktree(store : Store , worktree_id : str) -> Worktree | None:
 
 def create_worktree(
         store : Store ,
-        tmux : Tmux , 
         * , 
         project_id : str ,
         name : str | None ,
@@ -54,18 +51,5 @@ def create_worktree(
         raise CliError(f"Base branch '{base_branch}' not found locally.")
 
     worktree = create_worktree_record(store, project, branch, base_branch, prompt, name)
-
-    main_session = create_main_session(
-        store,
-        project_id=project.id,
-        worktree_id=worktree.id,
-        name=worktree.name or worktree.branch,
-    )
-    try:
-        spawn_terminal(tmux, main_session, worktree_path(project.id, worktree.id))
-        store.update_session_state(main_session.id, LifecycleState.WORKING, None, now_iso())
-    except TmuxError:
-        pass
-
     return worktree
 
