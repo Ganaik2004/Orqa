@@ -1,9 +1,10 @@
 from orqa.store.store import Store
-from orqa.types import Session, Worktree
+from orqa.types import AgentSession, Worktree
 
 from .output import die
 
-def session_or_die(store: Store, session_id: str) -> Session:
+
+def session_or_die(store: Store, session_id: str) -> AgentSession:
     session = store.get_session(session_id)
     if session is None:
         die(f"Session '{session_id}' not found.", 2)

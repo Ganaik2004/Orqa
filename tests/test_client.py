@@ -1,3 +1,4 @@
+import subprocess
 import threading
 import time
 
@@ -10,7 +11,6 @@ from orqa.daemon.app import build_app
 from orqa.daemon.config import save_config
 from orqa.daemon.port import find_free_port
 from orqa.errors import ExitCode
-from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
@@ -25,7 +25,7 @@ def daemon(tmp_path):
     port = find_free_port()
     save_config({"port": port})
     store = Store(db_path=tmp_path / "t.db")
-    app = build_app(store=store, tmux=Tmux(), version="0.0.1",
+    app = build_app(store=store, version="0.0.1",
 port=port, started_at=time.monotonic())
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1",
 port=port, log_level="warning"))
@@ -73,8 +73,13 @@ def test_error_status_maps_to_exit_code(daemon):
 
 
 def test_post_round_trip(daemon, tmp_path):
-    response = post("/projects", body={"path": str(tmp_path),
-"name": "demo"})
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "a@b.c"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "t"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "--allow-empty", "-q", "-m", "init"], check=True)
+    response = post("/projects", body={"path": str(repo), "name": "demo"})
     assert response.status_code == 200
     assert get("/projects").json()[0]["id"] == "demo"
 
@@ -87,7 +92,7 @@ def test_daemon_down_exits_4(daemon):
 
 def _serve_with_echo(tmp_path, port):
     store = Store(db_path=tmp_path / "t.db")
-    app = build_app(store=store, tmux=Tmux(), version="0.0.1",
+    app = build_app(store=store, version="0.0.1",
 port=port, started_at=time.monotonic())
 
     @app.get("/api/echo-auth")

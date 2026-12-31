@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from orqa.session_id import generate_session_id, tmux_name_for_session
+from orqa.session_id import generate_session_id
 
 
 def test_generate_session_id_agent_format():
@@ -25,9 +25,6 @@ def test_generate_session_id_unique():
     ids = {generate_session_id("ma-1", "a") for _ in range(1000)}
     assert len(ids) == 1000
 
-
-def test_tmux_name_for_session_prefix():
-    assert tmux_name_for_session("ma-1-a-00112233") == "orqa-ma-1-a-00112233"
 
 def test_generate_session_id_rejects_unknown_kind():
     with pytest.raises(ValueError):

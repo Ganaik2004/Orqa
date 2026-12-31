@@ -9,7 +9,7 @@ runner = CliRunner()
 
 
 def _seed(name="planner", context="Plan first, write no code."):
-    return add_mode(name=name, cli="command-code", context=context)
+    return add_mode(name=name, cli="claude", context=context)
 
 
 def test_mode_ls_empty(cli_daemon):

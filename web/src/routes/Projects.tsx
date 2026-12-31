@@ -117,14 +117,14 @@ export function Projects() {
               const wts = worktreesOf(worktrees, p.id)
               const agents = wts.filter((w) => {
                 const s = sessionOf(sessions, w.id)
-                return s && ['working', 'waiting_for_human', 'idle', 'not_started'].includes(s.state)
+                return s && ['working', 'waiting_for_human', 'idle', 'not_started'].includes(s.status)
               })
               return (
                 <div className="lrow clickable" key={p.id}>
                   <Link className="grow" to={`/projects/${p.id}`} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
                     <div className="name">{p.name}</div>
                     <div className="sub">
-                      <CopyPath path={p.path} />
+                      <CopyPath path={p.repoPath} />
                     </div>
                   </Link>
                   <div className="sec muted">
@@ -137,6 +137,21 @@ export function Projects() {
                     <Link className="btn btn-sec btn-sm" to={`/projects/${p.id}`}>
                       Open
                     </Link>
+                    <button
+                      type="button"
+                      className="btn btn-danger-o btn-sm"
+                      onClick={async () => {
+                        if (!window.confirm(`Remove project "${p.name}"? Worktrees are not deleted.`)) return
+                        try {
+                          await api.removeProject(p.id)
+                          await hydrate()
+                        } catch (e) {
+                          alert((e as Error).message)
+                        }
+                      }}
+                    >
+                      <Icon name="trash" /> <span>Remove</span>
+                    </button>
                   </div>
                 </div>
               )

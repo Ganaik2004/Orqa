@@ -3,7 +3,6 @@ import socket
 import subprocess
 import sys
 
-
 CHECK_TIMEOUT_S = 5.0
 
 

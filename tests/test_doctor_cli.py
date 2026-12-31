@@ -11,7 +11,7 @@ def test_doctor_cli(cli_daemon):
     result = runner.invoke(app, ["doctor"])
     assert result.exit_code == 0
     assert "git" in result.stdout
-    assert "command-code" in result.stdout
+    assert "python" in result.stdout
 
 
 def test_doctor_cli_json(cli_daemon):
@@ -19,4 +19,4 @@ def test_doctor_cli_json(cli_daemon):
     assert result.exit_code == 0
     data = json.loads(result.stdout)
     assert "checks" in data
-    assert len(data["checks"]) == 4
+    assert len(data["checks"]) == 2

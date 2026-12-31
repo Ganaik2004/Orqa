@@ -7,14 +7,13 @@ from starlette.websockets import WebSocketDisconnect
 from orqa.daemon.app import build_app
 from orqa.daemon.auth import AuthState, TokenScope
 from orqa.daemon.routes.ws import SocketConnection
-from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
 @pytest.fixture
 def daemon():
     auth = AuthState("test-secret" , 0)
-    app = build_app(store = Store() , tmux = Tmux() , version = "0.0.1" , port = 7421 , started_at = 0.0 , auth = auth)
+    app = build_app(store = Store() , version = "0.0.1" , port = 7421 , started_at = 0.0 , auth = auth)
     return TestClient(app) , auth 
 
 def test_no_token_is_closed_with_4401(daemon):
@@ -103,19 +102,7 @@ class StubWebSocket:
         conn.unsubscribe(["s1"])
         assert conn.subscribed_ids == {"s2"}
 
-def test_a_dying_stream_cannot_unregister_its_replacement():
-    conn = SocketConnection(StubWebSocket())
-
-    class FakeStream:
-        pass
-
-    old = FakeStream()
-    new = FakeStream()
-
-    conn.open_streams["s1"] = old
-    conn.forget_stream("s1", old)
-    assert conn.open_streams == {}
-
-    conn.open_streams["s1"] = new
-    conn.forget_stream("s1", old)  # the dying OLD stream wakes up late
-    assert conn.open_streams["s1"] is new
+# NOTE: the `open_streams` / `forget_stream` stream-tracking helper and its
+# test were removed for now. They describe a feature that is not implemented
+# yet (agent message streaming / permission brokering, built in P14/P16).
+# Re-add the test together with the implementation when that phase lands.

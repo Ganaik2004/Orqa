@@ -27,8 +27,8 @@ def _init_repo_with_commit(path, branch="main"):
 
 def _make_project(**overrides):
     defaults = dict(
-        id="my-app", name="my-app", path="/abs/my-app", prefix="ma",
-        is_git=True, default_branch="main", created_at="2026-11-30T00:00:00.000Z",
+        id="my-app", name="my-app", repo_path="/abs/my-app", prefix="ma",
+        default_branch="main", created_at="2026-11-30T00:00:00.000Z",
         hidden=False,
     )
     defaults.update(overrides)
@@ -55,18 +55,16 @@ def test_resolve_branch_from_prompt(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
     _init_repo_with_commit(repo)
-    branch, placeholder = resolve_branch_for_create(str(repo), "Implement auth flow", "ma-1")
+    branch = resolve_branch_for_create(str(repo), "Implement auth flow", "ma-1")
     assert branch == "implement-auth-flow"
-    assert placeholder is False
 
 
 def test_resolve_branch_falls_back_to_wip(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
     _init_repo_with_commit(repo)
-    branch, placeholder = resolve_branch_for_create(str(repo), "a the of", "ma-1")
+    branch = resolve_branch_for_create(str(repo), "a the of", "ma-1")
     assert branch == "wip/ma-1"
-    assert placeholder is True
 
 
 def test_resolve_branch_suffixes_on_collision(tmp_path):
@@ -74,7 +72,7 @@ def test_resolve_branch_suffixes_on_collision(tmp_path):
     repo.mkdir()
     _init_repo_with_commit(repo)
     subprocess.run(["git", "-C", str(repo), "branch", "implement-auth-flow"], check=True)
-    branch, placeholder = resolve_branch_for_create(str(repo), "Implement auth flow", "ma-1")
+    branch = resolve_branch_for_create(str(repo), "Implement auth flow", "ma-1")
     assert branch == "implement-auth-flow-2"
 
 
@@ -84,7 +82,7 @@ def test_create_worktree_record_derives_branch_and_reserves_id(tmp_path, monkeyp
     _init_repo_with_commit(repo)
     monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
     store = Store()
-    store.add_project(_make_project(path=str(repo)))
+    store.add_project(_make_project(repo_path=str(repo)))
     project = store.get_project("my-app")
 
     wt = create_worktree_record(store, project, None, "main", "Implement auth flow", None)
@@ -103,7 +101,7 @@ def test_create_worktree_record_increments_id(tmp_path, monkeypatch):
     _init_repo_with_commit(repo)
     monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
     store = Store()
-    store.add_project(_make_project(path=str(repo)))
+    store.add_project(_make_project(repo_path=str(repo)))
     project = store.get_project("my-app")
 
     wt1 = create_worktree_record(store, project, None, "main", "First task", None)
@@ -120,7 +118,7 @@ def test_failed_create_wastes_id_never_reuses_it(tmp_path, monkeypatch):
     _init_repo_with_commit(repo)
     monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
     store = Store()
-    store.add_project(_make_project(path=str(repo)))
+    store.add_project(_make_project(repo_path=str(repo)))
     project = store.get_project("my-app")
 
     real_worktree_add = svc.worktree_add
@@ -145,7 +143,7 @@ def _store_with_worktree(tmp_path, monkeypatch):
     _init_repo_with_commit(repo)
     monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
     store = Store()
-    store.add_project(_make_project(path=str(repo)))
+    store.add_project(_make_project(repo_path=str(repo)))
     project = store.get_project("my-app")
     wt = create_worktree_record(store, project, None, "main", "First task", None)
     return store, wt

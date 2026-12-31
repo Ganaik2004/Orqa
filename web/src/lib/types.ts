@@ -1,8 +1,7 @@
-// Shapes that mirror the CURRENT daemon's JSON (camelCase wire format), as
-// served today. This is the pre-migration model: projects/worktrees/sessions
-// with the tmux-era fields, plus modes and doctor. No chat events, permissions
-// or git status yet — those arrive in later phases.
-export type SessionState =
+// Shapes that mirror the daemon's JSON (camelCase wire format), as served now.
+// Kept in sync with src/orqa/types.py. No chat events, permissions or git
+// status yet (backend doesn't provide them); those screens stay disabled.
+export type AgentStatus =
   | 'not_started'
   | 'working'
   | 'idle'
@@ -13,9 +12,8 @@ export type SessionState =
 export interface Project {
   id: string
   name: string
-  path: string
+  repoPath: string
   prefix: string
-  isGit: boolean
   defaultBranch?: string
   createdAt: string
   hidden: boolean
@@ -26,29 +24,26 @@ export interface Worktree {
   projectId: string
   name?: string
   branch: string
-  branchIsPlaceholder: boolean
   baseBranch?: string
-  baseSha?: string
+  path: string
+  status: 'active' | 'done'
   createdAt: string
-  sortOrder: number
 }
 
-export interface Session {
+export interface AgentSession {
   id: string
   worktreeId?: string
   projectId: string
-  sortOrder: number
-  type: 'agent'
-  modeId?: string
   name?: string
-  nameSource?: 'auto' | 'user'
-  state: SessionState
-  reason?: string
-  lastTransitionAt: string
-  modelOverride?: string
-  pinnedAt?: string
-  initialPrompt?: string
-  archivedAt?: string
+  cli: string
+  status: AgentStatus
+  acpSessionId?: string
+  pid?: number
+  rulesSource?: string
+  exitReason?: string
+  createdAt: string
+  updatedAt: string
+  lastActivityAt: string
 }
 
 export type DoctorStatus = 'ok' | 'error' | 'timeout'

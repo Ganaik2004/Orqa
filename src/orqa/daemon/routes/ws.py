@@ -8,12 +8,9 @@ from orqa.daemon.origin import origin_allowed
 from orqa.daemon.routes.auth import COOKIE_NAME
 from orqa.daemon.ws_hub import WsHub
 from orqa.daemon.ws_protocol import (
-    ClientMessage,
-    error_message,
     parse_client_message,
     pong_message,
 )
-from orqa.store.store import Store
 
 AUTH_EXPIRED_CODE = 4401
 AUTH_EXPIRED_REASON = "Session expired or revoked"

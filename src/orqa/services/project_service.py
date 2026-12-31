@@ -48,12 +48,14 @@ def add_project(store: Store, path: str, name: str | None, prefix: str | None) -
     all_projects = store.get_all_projects()
 
     for existing in all_projects:
-        if existing.path == path:
+        if existing.repo_path == path:
             raise ConflictError(
                 f"This directory is already registered as project '{existing.id}'.", existing.id
             )
 
-    is_git = is_git_repo(path)
+    if not is_git_repo(path):
+        raise CliError(f"'{path}' is not a git repository.")
+
     display_name = name if name is not None else (os.path.basename(path) or path)
     project_id = slugify(display_name)
     if not is_safe_project_id(project_id):
@@ -84,20 +86,15 @@ def add_project(store: Store, path: str, name: str | None, prefix: str | None) -
         except PrefixError as e:
             raise CliError(str(e)) from e
 
-    default_branch = None
-    if is_git:
-        default_branch = detect_default_branch(path)
-        if default_branch is None:
-            raise CliError(
-                f"Could not detect default branch for '{path}'. Pass --default-branch=<name>."
-            )
+    default_branch = detect_default_branch(path)
+    if default_branch is None:
+        raise CliError(f"Could not detect default branch for '{path}'.")
 
     record = Project(
         id=project_id,
-        name=project_id,
-        path=path,
+        name=display_name,
+        repo_path=path,
         prefix=wanted_prefix,
-        is_git=is_git,
         default_branch=default_branch,
         created_at=now_iso(),
         hidden=False,

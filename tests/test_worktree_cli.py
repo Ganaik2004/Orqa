@@ -1,13 +1,11 @@
 import json
-import os
 import subprocess
 
 from typer.testing import CliRunner
 
 from orqa.__main__ import app
-from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
-from orqa.types import LifecycleState, Project
+from orqa.types import Project
 
 runner = CliRunner()
 
@@ -25,8 +23,8 @@ def _setup(tmp_path):
     store = Store()
     store.add_project(
         Project(
-            id="my-app", name="my-app", path=str(repo), prefix="ma",
-            is_git=True, default_branch="main",
+            id="my-app", name="my-app", repo_path=str(repo), prefix="ma",
+            default_branch="main",
             created_at="2026-11-30T00:00:00.000Z", hidden=False,
         )
     )
@@ -45,22 +43,6 @@ def test_create_unknown_project_exit_2(tmp_path, cli_daemon):
     _setup(tmp_path)
     result = runner.invoke(app, ["worktree", "create", "nope"])
     assert result.exit_code == 2
-
-
-def test_create_non_git_project_exit_3(tmp_path, cli_daemon):
-    d = tmp_path / "plain"
-    d.mkdir()
-    store = Store()
-    store.add_project(
-        Project(
-            id="plain", name="plain", path=str(d), prefix="pl",
-            is_git=False, default_branch=None,
-            created_at="2026-11-30T00:00:00.000Z", hidden=False,
-        )
-    )
-    store.close()
-    result = runner.invoke(app, ["worktree", "create", "plain"])
-    assert result.exit_code == 3
 
 
 def test_rm_then_create_does_not_reuse_id(tmp_path, cli_daemon):
@@ -131,20 +113,3 @@ def test_rm_unknown_worktree_exit_2_without_prompting(tmp_path, cli_daemon):
     _setup(tmp_path)
     result = runner.invoke(app, ["worktree", "rm", "nope"])   # no input given
     assert result.exit_code == 2
-
-
-def test_create_spawns_main_session(tmp_path, cli_daemon):
-    _setup(tmp_path)
-    result = runner.invoke(app, ["worktree", "create", "my-app", "--prompt", "Implement auth flow"])
-    assert result.exit_code == 0
-    worktree_id = result.stdout.strip().splitlines()[-1]
-
-    store = Store()
-    try:
-        sessions = store.get_sessions_for_worktree(worktree_id)
-        main = [s for s in sessions if s.is_main]
-        assert len(main) == 1
-        assert main[0].state is LifecycleState.WORKING
-        assert Tmux.with_socket(os.environ["ORQA_TMUX_SOCKET"]).has_session(main[0].tmux_name) is True
-    finally:
-        store.close()

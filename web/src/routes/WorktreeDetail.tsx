@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api/client'
 import { useApp, sessionOf } from '../store/app'
 import { Icon } from '../lib/icons'
 import { Chip, StatusPill, TimeEl } from '../components/ui'
@@ -18,6 +19,7 @@ export function WorktreeDetail() {
   const worktrees = useApp((s) => s.worktrees)
   const sessions = useApp((s) => s.sessions)
   const projects = useApp((s) => s.projects)
+  const hydrate = useApp((s) => s.hydrate)
 
   const worktree = worktrees.find((w) => w.id === worktreeId)
 
@@ -39,7 +41,7 @@ export function WorktreeDetail() {
 
   const project = projects.find((p) => p.id === worktree.projectId)
   const session = sessionOf(sessions, worktree.id)
-  const st = session ? session.state : 'not_started'
+  const st = session ? session.status : 'not_started'
 
   return (
     <div className="page">
@@ -58,6 +60,38 @@ export function WorktreeDetail() {
               <Chip text={`${worktree.branch} ← ${worktree.baseBranch || 'main'}`} accent tip={`${worktree.branch} ← ${worktree.baseBranch || 'main'}`} />
               <StatusPill status={st} />
             </div>
+          </div>
+          <div className="head-actions">
+            <button
+              type="button"
+              className="btn btn-sec btn-sm"
+              onClick={async () => {
+                try {
+                  await api.markWorktreeDone(worktree.id)
+                  await hydrate()
+                } catch (e) {
+                  alert((e as Error).message)
+                }
+              }}
+            >
+              <Icon name="checkCircle" /> <span>Mark done</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger-o btn-sm"
+              onClick={async () => {
+                if (!window.confirm(`Delete worktree "${worktree.name || worktree.branch}"?`)) return
+                try {
+                  await api.removeWorktree(worktree.id, true)
+                  await hydrate()
+                  navigate('/projects')
+                } catch (e) {
+                  alert((e as Error).message)
+                }
+              }}
+            >
+              <Icon name="trash" /> <span>Delete</span>
+            </button>
           </div>
         </div>
 
@@ -78,22 +112,22 @@ export function WorktreeDetail() {
               </div>
             </div>
 
-            {session.initialPrompt && (
+            {session.rulesSource && (
               <div>
-                <div className="sec muted cap">Initial prompt</div>
-                <p style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{session.initialPrompt}</p>
+                <div className="sec muted cap">Rules source</div>
+                <p style={{ marginTop: 4 }}>{session.rulesSource}</p>
               </div>
             )}
 
-            {session.reason && (
+            {session.exitReason && (
               <div>
-                <div className="sec muted cap">Reason</div>
-                <p style={{ marginTop: 4 }}>{session.reason}</p>
+                <div className="sec muted cap">Exit reason</div>
+                <p style={{ marginTop: 4 }}>{session.exitReason}</p>
               </div>
             )}
 
             <div className="cap muted">
-              last change <TimeEl ts={session.lastTransitionAt} />
+              last change <TimeEl ts={session.lastActivityAt} />
             </div>
           </div>
         ) : (
@@ -104,6 +138,22 @@ export function WorktreeDetail() {
             </div>
           </div>
         )}
+
+        <div className="card" style={{ padding: '14px 16px', marginTop: 14 }}>
+          <div className="group-h" style={{ margin: 0 }}>
+            <Icon name="info" />
+            <span>Not available yet</span>
+          </div>
+          <p className="sec muted" style={{ marginTop: 6 }}>
+            The backend does not provide these yet; controls are disabled.
+          </p>
+          <div className="filechips" style={{ marginTop: 8 }}>
+            <span className="chip">Chat (not available yet)</span>
+            <span className="chip">Permissions (not available yet)</span>
+            <span className="chip">Review &amp; ship (not available yet)</span>
+            <span className="chip">Agent lifecycle (not available yet)</span>
+          </div>
+        </div>
       </div>
     </div>
   )

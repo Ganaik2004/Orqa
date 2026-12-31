@@ -3,11 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../lib/icons'
 import { Chip, EmptyState, StatusDot, StatusPill, TimeEl } from '../components/ui'
 import { middleTrunc } from '../lib/format'
-import type { Session } from '../lib/types'
+import type { AgentSession } from '../lib/types'
 
 type GroupKey = 'needs' | 'working' | 'idle' | 'finished'
 
-function groupOf(state: Session['state']): GroupKey {
+function groupOf(state: AgentSession['status']): GroupKey {
   if (state === 'waiting_for_human') return 'needs'
   if (state === 'working' || state === 'not_started') return 'working'
   if (state === 'idle') return 'idle'
@@ -66,7 +66,7 @@ export function Dashboard() {
   }
 
   const groups: Record<GroupKey, typeof rows> = { needs: [], working: [], idle: [], finished: [] }
-  rows.forEach((r) => groups[groupOf(r.session.state)].push(r))
+  rows.forEach((r) => groups[groupOf(r.session.status)].push(r))
 
   const section = (key: GroupKey, title: string, icon: string, warn = false) => {
     const list = groups[key]
@@ -82,13 +82,13 @@ export function Dashboard() {
           {list.map((r) => (
             <Link
               key={r.session.id}
-              className={`card agent-card${r.session.state === 'waiting_for_human' ? ' needs' : ''}`}
+              className={`card agent-card${r.session.status === 'waiting_for_human' ? ' needs' : ''}`}
               to={`/worktrees/${r.worktree!.id}`}
             >
               <div className="row1">
-                <StatusDot status={r.session.state} />
+                <StatusDot status={r.session.status} />
                 <span className="title">{r.worktree!.name || r.worktree!.branch}</span>
-                <StatusPill status={r.session.state} />
+                <StatusPill status={r.session.status} />
               </div>
               <div className="chips">
                 <span className="chip" title={r.project!.name}>
@@ -97,9 +97,9 @@ export function Dashboard() {
                 </span>
                 <Chip text={r.worktree!.branch} tip={`Branch ${r.worktree!.branch}`} />
               </div>
-              <div className="preview">{r.session.initialPrompt ? middleTrunc(r.session.initialPrompt, 90) : 'No prompt recorded'}</div>
+              <div className="preview">{r.session.exitReason ? middleTrunc(r.session.exitReason, 90) : 'No activity recorded'}</div>
               <div className="time">
-                <Icon name="clock" /> <TimeEl ts={r.session.lastTransitionAt} />
+                <Icon name="clock" /> <TimeEl ts={r.session.lastActivityAt} />
               </div>
             </Link>
           ))}

@@ -1,4 +1,5 @@
 from enum import StrEnum
+
 from pydantic import BaseModel, ConfigDict
 
 """ The Database  , Json accept the CamelCase format while python object need snake_case """
@@ -15,6 +16,7 @@ class Project(BaseModel):
     name: str
     repo_path: str
     prefix: str
+    default_branch: str | None = None
     created_at: str
     hidden: bool = False
 
@@ -30,13 +32,11 @@ class Worktree(BaseModel):
     id: str
     project_id: str
     name: str | None = None
-    label : str 
     branch: str
     base_branch: str | None = None
-    path : str
-    status : WorktreeStatus = WorktreeStatus.ACTIVE
+    path: str
+    status: WorktreeStatus = WorktreeStatus.ACTIVE
     created_at: str
-    hidden_at: str | None = None
    
     def to_wire(self) -> dict:
         return self.model_dump(mode = "json",by_alias=True, exclude_none=True)
@@ -117,17 +117,17 @@ class PermissionRequest(BaseModel):
         return self.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
-# class Mode(BaseModel):
-#     model_config = ConfigDict(alias_generator=_to_camel,populate_by_name=True)
-#     id : str
-#     name : str
-#     cli : str
-#     context : str 
-#     created_at : str
-#     model : str | None = None
+class Mode(BaseModel):
+    model_config = ConfigDict(alias_generator=_to_camel, populate_by_name=True)
+    id: str
+    name: str
+    cli: str
+    context: str
+    created_at: str
+    model: str | None = None
 
-#     def to_wire(self) -> dict:
-#         return self.model_dump(by_alias=True , exclude_none = True)
+    def to_wire(self) -> dict:
+        return self.model_dump(by_alias=True, exclude_none=True)
 
 
 

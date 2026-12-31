@@ -26,7 +26,7 @@ def _isolated_home(tmp_path, monkeypatch):
 
 
 def _add(**overrides):
-    base = dict(name="planner", cli="command-code", context="Plan first, write no code.")
+    base = dict(name="planner", cli="claude", context="Plan first, write no code.")
     base.update(overrides)
     return add_mode(**base)
 
@@ -34,7 +34,7 @@ def _add(**overrides):
 def test_add_mode_round_trip():
     mode = _add()
     assert mode.name == "planner"
-    assert mode.cli == "command-code"
+    assert mode.cli == "claude"
     assert mode.model is None
 
     loaded = load_modes()
@@ -122,7 +122,7 @@ def test_ensure_starter_modes_is_idempotent():
 
 
 def test_ensure_starter_modes_respects_user_mode():
-    add_mode(name="coding", cli="command-code", context="My personal style.")
+    add_mode(name="coding", cli="claude", context="My personal style.")
     created = ensure_starter_modes()
     assert {m.name for m in created} == {"planning", "review"}
     coding = load_modes()[0]
@@ -131,7 +131,7 @@ def test_ensure_starter_modes_respects_user_mode():
 
 def test_ensure_starter_modes_respects_max_modes():
     for i in range(MAX_MODES):
-        add_mode(name=f"custom-{i}", cli="command-code", context="c")
+        add_mode(name=f"custom-{i}", cli="claude", context="c")
     assert ensure_starter_modes() == []
     assert len(load_modes()) == MAX_MODES
 
@@ -140,7 +140,7 @@ def test_edit_mode_updates_in_place():
     updated = edit_mode(
         mode_id=mode.id,
         name="planner-v2",
-        cli="command-code",
+        cli="claude",
         context="Plan harder.",
         model="model-x",
     )
@@ -154,29 +154,29 @@ def test_edit_mode_updates_in_place():
 
 
 def test_edit_mode_returns_none_for_unknown_id():
-    assert edit_mode(mode_id="nope", name="x", cli="command-code", context="c") is None
+    assert edit_mode(mode_id="nope", name="x", cli="claude", context="c") is None
 
 
 def test_edit_mode_rejects_duplicate_name():
     _add(name="one")
     second = _add(name="two")
     with pytest.raises(ValueError):
-        edit_mode(mode_id=second.id, name="one", cli="command-code", context="c")
+        edit_mode(mode_id=second.id, name="one", cli="claude", context="c")
 
 
 def test_edit_mode_validates_input():
     mode = _add()
     with pytest.raises(ValueError):
-        edit_mode(mode_id=mode.id, name="", cli="command-code", context="c")
+        edit_mode(mode_id=mode.id, name="", cli="claude", context="c")
 
 
 def test_reset_mode_restores_starter():
     ensure_starter_modes()
     coding = resolve_mode("coding")
-    edit_mode(mode_id=coding.id, name="coding", cli="command-code", context="Changed it.")
+    edit_mode(mode_id=coding.id, name="coding", cli="claude", context="Changed it.")
     reset = reset_mode(coding.id)
     assert reset.context == STARTER_MODES[0]["context"]
-    assert reset.cli == "command-code"
+    assert reset.cli == "claude"
 
 
 def test_reset_mode_rejects_custom_mode():

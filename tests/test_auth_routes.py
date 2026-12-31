@@ -5,7 +5,6 @@ from orqa.daemon.app import build_app
 from orqa.daemon.auth import AuthState, TokenScope, new_secret
 from orqa.daemon.config import load_config
 from orqa.daemon.routes.auth import COOKIE_NAME
-from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
@@ -15,7 +14,6 @@ def client(tmp_path , monkeypatch):
     auth = AuthState(new_secret(), browser_epoch=0)
     app = build_app(
         store=Store(db_path=tmp_path / "t.db"),
-        tmux=Tmux(),
         version="0.0.1",
         port=7421,
         started_at=0.0,
@@ -92,7 +90,6 @@ def test_browser_route_rejects_non_string_code(client):
 def test_login_without_auth_state_is_503(tmp_path):
     app = build_app(
         store=Store(db_path=tmp_path / "t2.db"),
-        tmux=Tmux(),
         version="0.0.1",
         port=7421,
         started_at=0.0,

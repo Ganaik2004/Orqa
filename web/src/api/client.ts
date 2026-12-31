@@ -1,7 +1,7 @@
 // The single door to the daemon. Paths are relative on purpose: the page and
 // the API share one origin (the Vite proxy), so we address the door, never the
 // machine or the port. Non-GET requests carry the P6 CSRF header.
-import type { DoctorReport, HealthInfo, Project, Session, Worktree } from '../lib/types'
+import type { AgentSession, DoctorReport, HealthInfo, Project, Worktree } from '../lib/types'
 
 const CSRF_HEADER = 'x-orqa-csrf'
 
@@ -65,14 +65,20 @@ export const api = {
   listProjects: () => request<Project[]>('/api/projects'),
   createProject: (input: { path: string; name?: string; prefix?: string }) =>
     request<Project>('/api/projects', { method: 'POST', body: input }),
+  removeProject: (id: string) =>
+    request<{ removed: string }>(`/api/projects/${id}`, { method: 'DELETE' }),
 
   listWorktrees: (project?: string) =>
     request<Worktree[]>(`/api/worktrees${project ? `?project=${project}` : ''}`),
   createWorktree: (input: { projectId: string; name?: string; base?: string; branch?: string; prompt?: string }) =>
     request<Worktree>('/api/worktrees', { method: 'POST', body: input }),
+  removeWorktree: (id: string, purge = false) =>
+    request<{ removed: string }>(`/api/worktrees/${id}${purge ? '?purge=true' : ''}`, { method: 'DELETE' }),
+  markWorktreeDone: (id: string) =>
+    request<{ ok: boolean; updated: number }>(`/api/worktrees/${id}/done`, { method: 'POST' }),
 
   listSessions: (project?: string) =>
-    request<Session[]>(`/api/sessions${project ? `?project=${project}` : ''}`),
+    request<AgentSession[]>(`/api/sessions${project ? `?project=${project}` : ''}`),
 
   getDoctor: () => request<DoctorReport>('/api/doctor'),
   getHealth: () => request<HealthInfo>('/health'),

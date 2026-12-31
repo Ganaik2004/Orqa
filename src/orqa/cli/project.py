@@ -37,7 +37,7 @@ def ls(
     if json:
         print_json(projects)
 
-    rows = [[p["id"], p["name"], p["path"]] for p in projects]
+    rows = [[p["id"], p["name"], p["repoPath"]] for p in projects]
     print_table(["ID", "Name", "Path"], rows)
 
 
@@ -54,9 +54,8 @@ def info(
     rows = [
         ["ID", project["id"]],
         ["Name", project["name"]],
-        ["Path", project["path"]],
+        ["Path", project["repoPath"]],
         ["Prefix", project["prefix"]],
-        ["Git", str(project["isGit"]).lower()],
         ["Created", project["createdAt"]],
     ]
     print_table(["Field", "Value"], rows)

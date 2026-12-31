@@ -9,11 +9,10 @@ def _ok_run(cmd, **kwargs):
 
 def test_doctor_checks_all_ok(monkeypatch):
     monkeypatch.setattr("orqa.daemon.doctor.subprocess.run", _ok_run)
-    monkeypatch.setattr("orqa.daemon.doctor.check_binary", lambda _name: True)
 
     checks = run_doctor_checks()
 
-    assert [c["name"] for c in checks] == ["git", "tmux", "python", "command-code"]
+    assert [c["name"] for c in checks] == ["git", "python"]
     assert all(c["status"] == "ok" for c in checks)
 
 
@@ -22,7 +21,6 @@ def test_doctor_missing_tool_is_error(monkeypatch):
         raise FileNotFoundError
 
     monkeypatch.setattr("orqa.daemon.doctor.subprocess.run", _missing)
-    monkeypatch.setattr("orqa.daemon.doctor.check_binary", lambda _name: False)
 
     checks = run_doctor_checks()
     assert checks[0]["status"] == "error"
@@ -34,7 +32,6 @@ def test_doctor_timeout(monkeypatch):
         raise subprocess.TimeoutExpired(cmd, 5)
 
     monkeypatch.setattr("orqa.daemon.doctor.subprocess.run", _timeout)
-    monkeypatch.setattr("orqa.daemon.doctor.check_binary", lambda _name: False)
 
     checks = run_doctor_checks()
     assert checks[0]["status"] == "timeout"

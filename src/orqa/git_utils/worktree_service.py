@@ -4,10 +4,10 @@ from pathlib import Path
 from orqa.errors import CliError, NotFoundError
 from orqa.git_utils.branch_validator import branch_exists_in_repo, validate_branch
 from orqa.git_utils.naming import slugify_prompt
-from orqa.git_utils.repo import GitError, rev_parse, worktree_add, worktree_remove
+from orqa.git_utils.repo import GitError, worktree_add, worktree_remove
 from orqa.store.store import Store, data_home
 from orqa.timeutil import now_iso, now_ms
-from orqa.types import Project, Worktree
+from orqa.types import Project, Worktree, WorktreeStatus
 
 MAX_WORKTREE_NAME_LEN = 60
 
@@ -35,7 +35,7 @@ def reserve_next_worktree_num(
     return n
 
 
-def resolve_branch_for_create(repo_path : str , prompt : str | None , wt_id : str) -> tuple[str , bool]:
+def resolve_branch_for_create(repo_path : str , prompt : str | None , wt_id : str) -> str:
     if prompt:
         slug = slugify_prompt(prompt)
         if slug:
@@ -44,15 +44,15 @@ def resolve_branch_for_create(repo_path : str , prompt : str | None , wt_id : st
                 if not validate_branch(candidate).ok:
                     continue
                 if not branch_exists_in_repo(repo_path,candidate):
-                    return (candidate , False)
+                    return candidate
     placeholder = f"wip/{wt_id}"
     if not branch_exists_in_repo(repo_path, placeholder):
-        return (placeholder, True)
+        return placeholder
     for n in range(2, 1000):
         candidate = f"{placeholder}-{n}"
         if not branch_exists_in_repo(repo_path, candidate):
-            return (candidate, True)
-    return (f"{placeholder}-{now_ms()}", True)
+            return candidate
+    return f"{placeholder}-{now_ms()}"
 
 def worktree_path(project_id : str , worktree_id : str) -> Path:
     return data_home()/"projects"/project_id/"worktrees"/worktree_id
@@ -75,31 +75,27 @@ def create_worktree_record(store : Store,
 
     wt_id = f"{project.prefix}-{wt_num}"
     wt_path = worktree_path(project_id,wt_id)
+    wt_path.parent.mkdir(parents=True, exist_ok=True)
 
     if branch is not None:
         resolved_branch = branch
-        branch_is_placeholder = False
     else:
-        resolved_branch , branch_is_placeholder = resolve_branch_for_create(project.path , prompt , wt_id)
-    try : 
+        resolved_branch = resolve_branch_for_create(project.repo_path, prompt, wt_id)
 
-        base_sha = rev_parse(project.path,base_branch)
-        worktree_add(project.path , wt_path , resolved_branch , base_branch )
-    except GitError as e :
+    try:
+        worktree_add(project.repo_path, wt_path, resolved_branch, base_branch)
+    except GitError as e:
         raise CliError(str(e)) from e
 
-    record  = Worktree(
+    record = Worktree(
         id=wt_id,
         project_id=project_id,
         name=name,
         branch=resolved_branch,
-        branch_is_placeholder=branch_is_placeholder,
         base_branch=base_branch,
-        base_sha=base_sha,
+        path=str(wt_path),
+        status=WorktreeStatus.ACTIVE,
         created_at=now_iso(),
-        pinned_at=None,
-        hidden_at=None,
-        sort_order=float(now_ms()),
     )
     store.add_worktree(record)
     return record
@@ -111,7 +107,7 @@ def remove_worktree_record(store : Store , worktree : Worktree , purge : bool) -
             raise NotFoundError(f"Project '{worktree.project_id}' not found.")
         try : 
             worktree_remove(
-                project.path,
+                project.repo_path,
                 str(worktree_path(worktree.project_id, worktree.id)),
             )
         except GitError as e:

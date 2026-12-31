@@ -6,27 +6,25 @@ from orqa.daemon.routes.errors import raise_http
 from orqa.errors import CliError
 from orqa.git_utils.worktree_service import normalize_worktree_name, remove_worktree_record
 from orqa.services.worktree_service import create_worktree, get_worktree, list_worktrees
-from orqa.timeutil import now_iso
-from orqa.types import LifecycleState, SessionType
+from orqa.types import LifecycleState
 
 router = APIRouter(prefix="/worktrees", tags=["worktrees"])
 
 
 class WorktreeCreateBody(BaseModel):
-    projectId : str 
-    name : str | None = None
-    base : str | None = None
-    branch  : str | None = None
-    prompt : str | None = None
+    projectId: str
+    name: str | None = None
+    base: str | None = None
+    branch: str | None = None
+    prompt: str | None = None
+
 
 class WorktreeRenameBody(BaseModel):
-    name : str
+    name: str
 
-class WorktreeReorderBody(BaseModel):
-    sortOrder: float
 
 @router.get("")
-def worktrees_list(request: Request, project: str | None = None) ->list[dict]:
+def worktrees_list(request: Request, project: str | None = None) -> list[dict]:
     return [w.to_wire() for w in list_worktrees(request.app.state.store, project)]
 
 
@@ -43,7 +41,7 @@ def worktrees_create(request: Request, body: WorktreeCreateBody) -> dict:
         )
     except CliError as e:
         raise_http(e)
-    request.app.state.bus.publish(ServerEvent(type = "worktree:created" , payload = worktree.to_wire()))
+    request.app.state.bus.publish(ServerEvent(type="worktree:created", payload=worktree.to_wire()))
     return worktree.to_wire()
 
 
@@ -54,8 +52,9 @@ def worktrees_info(request: Request, worktree_id: str) -> dict:
         raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
     return worktree.to_wire()
 
+
 @router.delete("/{worktree_id}")
-def worktree_remove(request : Request , worktree_id : str , purge : bool = False) -> dict:
+def worktree_remove(request: Request, worktree_id: str, purge: bool = False) -> dict:
     worktree = get_worktree(request.app.state.store, worktree_id)
     if worktree is None:
         raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
@@ -63,8 +62,9 @@ def worktree_remove(request : Request , worktree_id : str , purge : bool = False
         remove_worktree_record(request.app.state.store, worktree, purge)
     except CliError as e:
         raise_http(e)
-    request.app.state.bus.publish(ServerEvent(type =  "worktree:deleted" , payload = {"worktreeId" : worktree_id}))
+    request.app.state.bus.publish(ServerEvent(type="worktree:deleted", payload={"worktreeId": worktree_id}))
     return {"removed": worktree_id}
+
 
 @router.post("/{worktree_id}/rename")
 def worktrees_rename(request: Request, worktree_id: str, body: WorktreeRenameBody) -> dict:
@@ -74,7 +74,7 @@ def worktrees_rename(request: Request, worktree_id: str, body: WorktreeRenameBod
     request.app.state.store.rename_worktree(worktree_id, value)
     updated = get_worktree(request.app.state.store, worktree_id)
     if updated is not None:
-        request.app.state.bus.publish(ServerEvent(type = "worktree:updated" , payload = updated.to_wire()))
+        request.app.state.bus.publish(ServerEvent(type="worktree:updated", payload=updated.to_wire()))
     return {"renamed": worktree_id, "name": value}
 
 
@@ -84,27 +84,13 @@ def worktrees_done(request: Request, worktree_id: str) -> dict:
         raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
 
     updated = 0
-  
     for session in request.app.state.store.get_sessions_for_worktree(worktree_id):
-        if session.type is SessionType.AGENT:
-            if session.state is LifecycleState.DONE:
-                continue
-            request.app.state.store.update_session_state(session.id, LifecycleState.DONE, None, now_iso())
-            request.app.state.bus.publish(ServerEvent(type = "session:state" , payload = {"sessionId" : session.id , "state" :
-  LifecycleState.DONE.value}))
-            updated += 1
-        
+        if session.status == LifecycleState.DONE:
+            continue
+        request.app.state.store.update_session_status(session.id, LifecycleState.DONE)
+        request.app.state.bus.publish(
+            ServerEvent(type="session:state", payload={"sessionId": session.id, "state": LifecycleState.DONE.value})
+        )
+        updated += 1
 
     return {"ok": True, "updated": updated}
-
-
-
-
-@router.post("/{worktree_id}/reorder")
-def worktrees_reorder(request: Request, worktree_id: str, body: WorktreeReorderBody) -> dict:
-    if not request.app.state.store.set_worktree_sort_order(worktree_id, body.sortOrder):
-        raise HTTPException(status_code=404, detail=f"Worktree '{worktree_id}' not found.")
-    updated = get_worktree(request.app.state.store, worktree_id)
-    if updated is not None:
-        request.app.state.bus.publish(ServerEvent(type="worktree:updated", payload=updated.to_wire()))
-    return {"reordered": worktree_id, "sortOrder": body.sortOrder}

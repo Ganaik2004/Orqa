@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Icon, BRAND_SVG } from './lib/icons'
 import { useAuth } from './hooks/useAuth'
+import { useConnection, type ConnState } from './hooks/useConnection'
 import { useApp, sessionOf, worktreesOf } from './store/app'
 import { StatusDot } from './components/ui'
 import { Dashboard } from './routes/Dashboard'
@@ -11,7 +12,11 @@ import { WorktreeDetail } from './routes/WorktreeDetail'
 import { Settings } from './routes/Settings'
 import './styles/ref.css'
 
-function TopBar({ theme, onToggleTheme }: { theme: string; onToggleTheme: () => void }) {
+function TopBar({ theme, onToggleTheme, conn }: { theme: string; onToggleTheme: () => void; conn: ConnState }) {
+  const cls =
+    conn === 'connected' ? 'conn-connected' : conn === 'disconnected' ? 'conn-disconnected' : 'conn-reconnecting'
+  const label =
+    conn === 'connected' ? 'Connected' : conn === 'connecting' ? 'Connecting…' : conn === 'reconnecting' ? 'Reconnecting…' : 'Disconnected'
   return (
     <header className="topbar">
       <Link className="brand" to="/">
@@ -19,9 +24,9 @@ function TopBar({ theme, onToggleTheme }: { theme: string; onToggleTheme: () => 
         <span>Orqa</span>
       </Link>
       <div className="top-right">
-        <span className="conn-pill conn-connected">
+        <span className={`conn-pill ${cls}`}>
           <span className="dot" />
-          <span className="clabel">Connected</span>
+          <span className="clabel">{label}</span>
         </span>
         <button type="button" className="iconbtn" onClick={onToggleTheme} aria-label="Toggle theme">
           <Icon name={theme === 'dark' ? 'moon' : 'sun'} />
@@ -71,7 +76,7 @@ function Sidebar() {
               {wts.length === 0 && <div className="tree-wt muted cap" style={{ cursor: 'default' }}>No worktrees</div>}
               {wts.map((w) => {
                 const s = sessionOf(sessions, w.id)
-                const st = s ? s.state : 'not_started'
+                const st = s ? s.status : 'not_started'
                 const active = location.pathname === `/worktrees/${w.id}`
                 return (
                   <Link key={w.id} className={`tree-wt${active ? ' active' : ''}`} to={`/worktrees/${w.id}`} title={`${p.name} / ${w.name || w.branch}`}>
@@ -180,6 +185,7 @@ function NotFound() {
 export default function App() {
   const { status, login, retry } = useAuth()
   const hydrate = useApp((s) => s.hydrate)
+  const conn = useConnection(status === 'authed')
   const [theme, setTheme] = useState(() => localStorage.getItem('orqa.theme') || 'dark')
 
   useEffect(() => {
@@ -195,7 +201,7 @@ export default function App() {
   if (status === 'unreachable') {
     return (
       <div className="app">
-        <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+        <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} conn={conn} />
         <DaemonUnreachable onRetry={retry} />
       </div>
     )
@@ -203,7 +209,7 @@ export default function App() {
   if (status === 'unauthenticated') {
     return (
       <div className="app">
-        <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+        <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} conn={conn} />
         <LoginScreen onLogin={login} />
       </div>
     )
@@ -211,7 +217,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+      <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} conn={conn} />
       <Sidebar />
       <main id="main">
         <Routes>

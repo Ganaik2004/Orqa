@@ -113,7 +113,7 @@ export function ProjectDetail() {
               {project.name}
             </div>
             <div className="page-sub">
-              <CopyPath path={project.path} />
+              <CopyPath path={project.repoPath} />
             </div>
           </div>
           <div className="head-actions">
@@ -141,7 +141,7 @@ export function ProjectDetail() {
           <div className="card list">
             {wts.map((w) => {
               const s = sessionOf(sessions, w.id)
-              const st = s ? s.state : 'not_started'
+              const st = s ? s.status : 'not_started'
               return (
                 <div className="lrow clickable" key={w.id}>
                   <Link className="grow" to={`/worktrees/${w.id}`} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
@@ -161,6 +161,21 @@ export function ProjectDetail() {
                     <Link className="btn btn-sec btn-sm" to={`/worktrees/${w.id}`}>
                       Open
                     </Link>
+                    <button
+                      type="button"
+                      className="btn btn-danger-o btn-sm"
+                      onClick={async () => {
+                        if (!window.confirm(`Delete worktree "${w.name || w.branch}"?`)) return
+                        try {
+                          await api.removeWorktree(w.id, true)
+                          await hydrate()
+                        } catch (e) {
+                          alert((e as Error).message)
+                        }
+                      }}
+                    >
+                      <Icon name="trash" /> <span>Delete</span>
+                    </button>
                   </div>
                 </div>
               )

@@ -1,14 +1,14 @@
 // App store — hydrated from the real daemon. No mock data: this is the live
-// model the backend serves today (projects, worktrees, sessions, doctor).
+// model the backend serves today (projects, worktrees, agent sessions, doctor).
 import { create } from 'zustand'
 import { api } from '../api/client'
-import type { DoctorCheck, Project, Session, Worktree } from '../lib/types'
+import type { AgentSession, DoctorCheck, Project, Worktree } from '../lib/types'
 
 interface AppState {
   loaded: boolean
   projects: Project[]
   worktrees: Worktree[]
-  sessions: Session[]
+  sessions: AgentSession[]
   doctor: DoctorCheck[]
   hydrate: () => Promise<void>
 }
@@ -35,6 +35,6 @@ export function worktreesOf(worktrees: Worktree[], projectId: string): Worktree[
   return worktrees.filter((w) => w.projectId === projectId)
 }
 
-export function sessionOf(sessions: Session[], worktreeId: string): Session | undefined {
+export function sessionOf(sessions: AgentSession[], worktreeId: string): AgentSession | undefined {
   return sessions.find((s) => s.worktreeId === worktreeId)
 }

@@ -7,7 +7,6 @@ from orqa.daemon.auth import AuthState, TokenScope
 from orqa.daemon.events import EventBus, ServerEvent
 from orqa.daemon.fanout import run_fanout
 from orqa.daemon.ws_hub import WsHub
-from orqa.proc.tmux import Tmux
 from orqa.store.store import Store
 
 
@@ -83,7 +82,7 @@ def test_fanout_skips_unregistered_connections():
 
 def test_published_event_reaches_a_connected_socket():
     auth = AuthState("test-secret" , 0)
-    app = build_app(store = Store() , tmux = Tmux() , version = "0.0.1" , port = 7421 , started_at = 0.0 , auth = auth)
+    app = build_app(store = Store() , version = "0.0.1" , port = 7421 , started_at = 0.0 , auth = auth)
     token = auth.mint(TokenScope.BROWSER)
     with TestClient(app) as client:
         with client.websocket_connect(f"/ws?token={token}") as ws:
