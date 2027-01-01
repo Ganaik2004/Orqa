@@ -1,7 +1,7 @@
 // The single door to the daemon. Paths are relative on purpose: the page and
 // the API share one origin (the Vite proxy), so we address the door, never the
 // machine or the port. Non-GET requests carry the P6 CSRF header.
-import type { AgentSession, DoctorReport, HealthInfo, Project, Worktree } from '../lib/types'
+import type { AgentSession, ChatEvent, DoctorReport, HealthInfo, Project, Worktree } from '../lib/types'
 
 const CSRF_HEADER = 'x-orqa-csrf'
 
@@ -79,6 +79,15 @@ export const api = {
 
   listSessions: (project?: string) =>
     request<AgentSession[]>(`/api/sessions${project ? `?project=${project}` : ''}`),
+
+  listSessionEvents: (sessionId: string, afterSeq = 0, limit = 200) =>
+    request<ChatEvent[]>(`/api/sessions/${sessionId}/events?after_seq=${afterSeq}&limit=${limit}`),
+
+  sendMessage: (sessionId: string, text: string) =>
+    request<{ status: string; session_id: string }>(`/api/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      body: { text },
+    }),
 
   getDoctor: () => request<DoctorReport>('/api/doctor'),
   getHealth: () => request<HealthInfo>('/health'),

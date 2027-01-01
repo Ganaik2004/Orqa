@@ -8,7 +8,7 @@ import { StatusDot } from './components/ui'
 import { Dashboard } from './routes/Dashboard'
 import { Projects } from './routes/Projects'
 import { ProjectDetail } from './routes/ProjectDetail'
-import { WorktreeDetail } from './routes/WorktreeDetail'
+import { Workspace } from './routes/Workspace'
 import { Settings } from './routes/Settings'
 import './styles/ref.css'
 
@@ -224,7 +224,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/projects/:projectId" element={<ProjectDetail />} />
-          <Route path="/worktrees/:worktreeId" element={<WorktreeDetail />} />
+          <Route path="/worktrees/:worktreeId" element={<Workspace />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

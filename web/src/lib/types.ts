@@ -1,6 +1,6 @@
 // Shapes that mirror the daemon's JSON (camelCase wire format), as served now.
-// Kept in sync with src/orqa/types.py. No chat events, permissions or git
-// status yet (backend doesn't provide them); those screens stay disabled.
+// Kept in sync with src/orqa/types.py. Chat events are served; permissions
+// and git status are not yet.
 export type AgentStatus =
   | 'not_started'
   | 'working'
@@ -44,6 +44,35 @@ export interface AgentSession {
   createdAt: string
   updatedAt: string
   lastActivityAt: string
+}
+
+export type ChatEventType =
+  | 'user_message'
+  | 'agent_message'
+  | 'tool_call'
+  | 'thinking'
+  | 'plan'
+  | 'permission'
+  | 'error'
+  | 'system'
+
+export interface ChatEvent {
+  id: string
+  sessionId: string
+  seq: number
+  rev: number
+  type: ChatEventType
+  content: Record<string, unknown>
+  deliveryState?: string | null
+  createdAt: string
+}
+
+export interface LocalUserMessage {
+  localId: string
+  text: string
+  state: 'sending' | 'sent' | 'failed'
+  error?: string
+  createdAt: string
 }
 
 export type DoctorStatus = 'ok' | 'error' | 'timeout'

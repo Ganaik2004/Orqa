@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import { create } from 'zustand'
 import { useApp } from '../store/app'
+import { useChatStore } from '../store/chat'
+import type { ChatEvent } from '../lib/types'
 
 export type ConnState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected'
+
+export const useConnStore = create<{ state: ConnState }>(() => ({ state: 'connecting' }))
 
 // Opens the daemon WebSocket, tracks real connection state, and re-hydrates
 // the app store whenever the daemon broadcasts a change. Reconnects with
@@ -9,7 +14,8 @@ export type ConnState = 'connecting' | 'connected' | 'reconnecting' | 'disconnec
 // needed in the browser.
 export function useConnection(enabled = true): ConnState {
   const hydrate = useApp((s) => s.hydrate)
-  const [state, setState] = useState<ConnState>('connecting')
+  const state = useConnStore((s) => s.state)
+  const setState = useCallback((next: ConnState) => useConnStore.setState({ state: next }), [])
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectTimer = useRef<number | null>(null)
   const attempt = useRef(0)
@@ -38,7 +44,11 @@ export function useConnection(enabled = true): ConnState {
 
     ws.onmessage = (ev) => {
       try {
-        const msg = JSON.parse(ev.data) as { type?: string }
+        const msg = JSON.parse(ev.data) as { type?: string; event?: ChatEvent }
+        if (msg.type === 'chat:event' && msg.event) {
+          useChatStore.getState().applyServerEvent(msg.event.sessionId, msg.event)
+          return
+        }
         if (msg.type && (msg.type.includes('updated') || msg.type.includes('created') || msg.type.includes('deleted'))) {
           void hydrate()
         }
@@ -72,7 +82,7 @@ export function useConnection(enabled = true): ConnState {
       if (reconnectTimer.current) window.clearTimeout(reconnectTimer.current)
       reconnectTimer.current = window.setTimeout(connect, delay)
     }
-  }, [hydrate])
+  }, [hydrate, setState])
 
   useEffect(() => {
     if (!enabled) {

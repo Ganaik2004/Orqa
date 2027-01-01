@@ -109,3 +109,20 @@ export const BRAND_SVG = (
     <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="rgba(255,255,255,.85)" />
   </svg>
 )
+
+export function Gem({ size = 22, id = 'inline' }: { size?: number; id?: string }) {
+  const gid = `orqa-g-${id}`
+  return (
+    <svg className="gem" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#a78bfa" />
+          <stop offset=".55" stopColor="#8b5cf6" />
+          <stop offset="1" stopColor="#6d28d9" />
+        </linearGradient>
+      </defs>
+      <path d="M12 2 22 12 12 22 2 12Z" fill={`url(#${gid})`} />
+      <path d="M12 7.2 16.8 12 12 16.8 7.2 12Z" fill="rgba(255,255,255,.85)" />
+    </svg>
+  )
+}

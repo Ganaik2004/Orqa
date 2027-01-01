@@ -114,3 +114,17 @@ export function EmptyState({ icon, title, hint, children }: { icon: string; titl
   )
 }
 
+export function ErrorBanner({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="banner err" role="alert">
+      <Icon name="alert" />
+      <span className="btxt">{message}</span>
+      <span className="bacts">
+        <button type="button" className="btn btn-sec btn-sm" onClick={onRetry}>
+          <Icon name="refresh" /> <span>Retry</span>
+        </button>
+      </span>
+    </div>
+  )
+}
+
