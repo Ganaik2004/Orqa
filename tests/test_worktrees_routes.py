@@ -3,9 +3,11 @@ import time
 
 from fastapi.testclient import TestClient
 
+from orqa.agents.adapter import NewSessionResult, PromptTurn, PromptTurnOutcome
 from orqa.daemon.app import build_app
+from orqa.errors import CliError
 from orqa.store.store import Store
-from orqa.types import AgentSession, LifecycleState
+from orqa.types import AgentSession, ChatEventType, LifecycleState
 
 
 def _git_repo(tmp_path):
@@ -70,21 +72,99 @@ def test_info_known_and_unknown(tmp_path, monkeypatch):
     assert client.get("/api/worktrees/nope").status_code == 404
 
 
-def test_create_worktree_end_to_end(tmp_path, monkeypatch):
+class _FakeAdapter:
+    """In-memory adapter double: no subprocess, one canned agent reply."""
+
+    def __init__(self, fail: bool = False):
+        self.fail = fail
+        self.prompts: list[tuple[str, str]] = []
+
+    async def initialize(self):
+        if self.fail:
+            raise CliError("Could not find 'cmd' on PATH")
+        return None
+
+    async def new_session(self, cwd):
+        return NewSessionResult(session_id="acp-1")
+
+    async def set_mode(self, session_id, mode_id):
+        return None
+
+    async def send_prompt(self, session_id, prompt):
+        self.prompts.append((session_id, prompt))
+
+        async def updates():
+            yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Hi"}}
+
+        async def result():
+            return PromptTurnOutcome(stop_reason="end_turn")
+
+        return PromptTurn(updates=updates(), result=result())
+
+    async def cancel(self, session_id):
+        return None
+
+
+def test_create_worktree_with_prompt_starts_agent_and_turn(tmp_path, monkeypatch):
+    repo = _git_repo(tmp_path)
+    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
+    store = Store(db_path=tmp_path / "t.db")
+    app = build_app(store=store, version="0.0.1", port=7421, started_at=time.monotonic())
+    adapter = _FakeAdapter()
+    app.state.adapter_factory = lambda: adapter
+
+    with TestClient(app) as client:
+        added = client.post("/api/projects", json={"path": str(repo), "name": "demo"})
+        assert added.status_code == 200
+
+        response = client.post("/api/worktrees", json={"projectId": "demo", "prompt": "add login"})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["projectId"] == "demo"
+        assert body["branch"] != "main"
+        assert len(store.get_worktrees_for_project("demo")) == 1
+
+        sessions = store.get_sessions_for_project("demo")
+        assert len(sessions) == 1
+        session_id = sessions[0].id
+        assert session_id in app.state.adapters
+
+        deadline = time.time() + 5
+        while time.time() < deadline and store.get_session(session_id).status != LifecycleState.IDLE:
+            time.sleep(0.02)
+        assert store.get_session(session_id).status == LifecycleState.IDLE
+
+        events = store.get_chat_events(session_id)
+        assert [e.type for e in events] == [ChatEventType.USER_MESSAGE, ChatEventType.AGENT_MESSAGE]
+        assert events[0].content["text"] == "add login"
+        assert events[1].content["text"] == "Hi"
+        assert adapter.prompts == [("acp-1", "add login")]
+
+
+def test_create_worktree_agent_spawn_failure_marks_exited(tmp_path, monkeypatch):
+    repo = _git_repo(tmp_path)
+    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
+    store = Store(db_path=tmp_path / "t.db")
+    app = build_app(store=store, version="0.0.1", port=7421, started_at=time.monotonic())
+    app.state.adapter_factory = lambda: _FakeAdapter(fail=True)
+
+    with TestClient(app) as client:
+        client.post("/api/projects", json={"path": str(repo), "name": "demo"})
+        response = client.post("/api/worktrees", json={"projectId": "demo", "prompt": "add login"})
+        assert response.status_code == 200
+        sessions = store.get_sessions_for_project("demo")
+        assert len(sessions) == 1
+        assert sessions[0].status == LifecycleState.EXITED
+        assert "Could not find 'cmd'" in sessions[0].exit_reason
+        assert sessions[0].id not in app.state.adapters
+
+
+def test_create_worktree_without_prompt_creates_no_session(tmp_path, monkeypatch):
     repo = _git_repo(tmp_path)
     client, store = _client(tmp_path, monkeypatch)
-    added = client.post("/api/projects", json={"path": str(repo), "name": "demo"})
-    assert added.status_code == 200
-
-    response = client.post("/api/worktrees", json={"projectId": "demo", "prompt": "add login"})
+    client.post("/api/projects", json={"path": str(repo), "name": "demo"})
+    response = client.post("/api/worktrees", json={"projectId": "demo"})
     assert response.status_code == 200
-    body = response.json()
-    assert body["projectId"] == "demo"
-    assert body["branch"] != "main"
-
-    worktrees = store.get_worktrees_for_project("demo")
-    assert len(worktrees) == 1
-    # P11: the agent engine is not built yet, so no session is created here.
     assert store.get_sessions_for_project("demo") == []
 
 

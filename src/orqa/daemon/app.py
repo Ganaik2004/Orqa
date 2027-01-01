@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from orqa.agents.command_code import CommandCodeAdapter
 from orqa.daemon.auth import AuthState
 from orqa.daemon.events import EventBus
 from orqa.daemon.fanout import run_fanout
@@ -33,6 +34,8 @@ def build_app(store : Store, version : str , port : int , started_at : float , a
     app.state.hub = WsHub()
     app.state.bus = EventBus()
     app.state.adapters = {}
+    app.state.adapter_factory = CommandCodeAdapter
+    app.state.tasks = set()
     app.include_router(health_router)
     app.include_router(projects_router , prefix="/api")
     app.include_router(worktrees_router , prefix="/api")

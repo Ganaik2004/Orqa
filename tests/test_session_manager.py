@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock
 import pytest
 
 from orqa.agents.adapter import NewSessionResult, PromptTurn, PromptTurnOutcome
-from orqa.services.session_manager import create_agent_session, deliver_rules, find_rules_file, run_turn, transition_status, valid_transition
+from orqa.services.session_manager import create_agent_session, deliver_rules, find_rules_file, run_turn, start_session_for_prompt, transition_status, valid_transition
 from orqa.store.store import Store
 from orqa.timeutil import now_iso
-from orqa.types import AgentSession, LifecycleState, Project, Worktree, WorktreeStatus
+from orqa.types import AgentSession, ChatEventType, LifecycleState, Project, Worktree, WorktreeStatus
 
 
 @pytest.fixture
@@ -219,6 +219,10 @@ def test_invalid_transition_idle_to_idle():
     assert valid_transition(LifecycleState.IDLE, LifecycleState.IDLE) is False
 
 
+def test_valid_transition_not_started_to_exited():
+    assert valid_transition(LifecycleState.NOT_STARTED, LifecycleState.EXITED) is True
+
+
 # ---------- transition_status ----------
 
 def test_transition_status_success(store, session):
@@ -271,7 +275,11 @@ def test_run_turn_collects_updates(mock_adapter, store, session , bus):
 
     collected = asyncio.run(scenario())
     assert len(collected) == 2
-    assert collected[0].content["text"] == "hello"
+    assert collected[0].type == ChatEventType.USER_MESSAGE
+    assert collected[0].content["text"] == "fix the bug"
+    assert collected[1].type == ChatEventType.AGENT_MESSAGE
+    assert collected[1].content["text"] == "helloworld"
+    assert collected[1].content["streaming"] is False
 
 
 def test_run_turn_sets_status_working_then_idle(mock_adapter, store, session , bus):
@@ -349,7 +357,9 @@ def test_run_turn_handles_empty_updates(mock_adapter, store, session , bus):
         return collected
 
     collected = asyncio.run(scenario())
-    assert collected == []
+    assert len(collected) == 1
+    assert collected[0].type == ChatEventType.USER_MESSAGE
+    assert collected[0].content["text"] == "fix the bug"
 
 
 
@@ -379,6 +389,82 @@ def test_run_turn_collects_out_of_band(mock_adapter, store, session, bus):
         )
 
     collected = asyncio.run(scenario())
-    assert len(collected) == 2
-    assert collected[0].content["text"] == "during turn"
-    assert collected[1].content["text"] == "after turn"
+    assert len(collected) == 3
+    assert collected[0].type == ChatEventType.USER_MESSAGE
+    assert collected[1].content["text"] == "during turn"
+    assert collected[2].content["text"] == "after turn"
+
+
+def test_run_turn_aggregates_chunks_into_one_event(mock_adapter, store, session, bus):
+    async def fake_updates():
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Hel"}}
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "lo"}}
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    mock_adapter.send_prompt.return_value = PromptTurn(
+        updates=fake_updates(), result=fake_result(),
+    )
+
+    async def scenario():
+        await run_turn(
+            adapter=mock_adapter, store=store, session=session,
+            prompt="fix the bug", bus=bus,
+        )
+
+    asyncio.run(scenario())
+    events = store.get_chat_events(session.id)
+    assert [e.type for e in events] == [ChatEventType.USER_MESSAGE, ChatEventType.AGENT_MESSAGE]
+    agent = events[1]
+    assert agent.seq == 2
+    assert agent.rev == 3
+    assert agent.content["text"] == "Hello"
+    assert agent.content["streaming"] is False
+
+
+def test_run_turn_publishes_status_updates(mock_adapter, store, session, bus):
+    async def fake_updates():
+        return
+        yield
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    mock_adapter.send_prompt.return_value = PromptTurn(updates=fake_updates(), result=fake_result())
+
+    async def scenario():
+        await run_turn(
+            adapter=mock_adapter, store=store, session=session,
+            prompt="hello", bus=bus,
+        )
+        published = []
+        while bus.pending_count:
+            event = await bus.next_event()
+            if event is not None:
+                published.append(event)
+        return published
+
+    published = asyncio.run(scenario())
+    statuses = [e.payload["status"] for e in published if e.type == "session:updated"]
+    assert statuses == ["working", "idle"]
+
+
+def test_start_session_for_prompt_marks_exited_when_start_fails(store, session, bus):
+    adapter = AsyncMock()
+    adapter.initialize.side_effect = RuntimeError("boom")
+
+    async def scenario():
+        return await start_session_for_prompt(
+            adapter=adapter,
+            store=store,
+            session=session,
+            worktree_path="/tmp/worktree",
+            prompt="hi",
+            bus=bus,
+        )
+
+    task = asyncio.run(scenario())
+    assert task is None
+    assert store.get_session(session.id).status == LifecycleState.EXITED
+    assert store.get_session(session.id).exit_reason == "boom"

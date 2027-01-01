@@ -11,9 +11,9 @@ KNOWN_CLIENT_TYPES = ("subscribe" , "unsubscribe" , "ping" ,
 # flattening it would overwrite the tag. Session payloads nest under their
 # name instead — {"type": "session:created", "session": {...}}.
 NESTED_PAYLOADS = {"session:created" : "session" ,
-                    "session:updated" : "session",
-
-                    }
+                        "session:updated" : "session",
+                        "chat:event" : "event",
+                        }
 
 
 SESSION_ERROR_REASONS = ("gone" , "transient")

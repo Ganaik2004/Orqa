@@ -91,3 +91,17 @@ def test_error_message():
 def test_error_message_refuses_unknown_reason():
     with pytest.raises(ValueError, match="reason must be"):
         error_message("s1", "boom", "maybe")
+
+
+
+def test_chat_event_nests_its_payload():
+    event = ServerEvent(
+        type="chat:event",
+        payload={"id": "ev-1", "sessionId": "s1", "seq": 1, "rev": 1,
+                    "type": "user_message", "content": {"text": "hi"}},
+    )
+    assert ws_message_from_event(event) == {
+        "type": "chat:event",
+        "event": {"id": "ev-1", "sessionId": "s1", "seq": 1, "rev": 1,
+                    "type": "user_message", "content": {"text": "hi"}},
+    }
