@@ -2,17 +2,32 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApp, sessionOf, worktreesOf } from '../store/app'
-import { Icon } from '../lib/icons'
+import { Icon, Spinner } from '../lib/icons'
 import { Chip, CopyPath, EmptyState, StatusDot, StatusPill, TimeEl } from '../components/ui'
 
-function CreateWorktreeModal({ projectId, onClose, onDone }: { projectId: string; onClose: () => void; onDone: () => void }) {
+function CreateWorktreeModal({
+  projectId,
+  onClose,
+  onDone,
+}: {
+  projectId: string
+  onClose: () => void
+  onDone: (worktreeId: string) => void | Promise<void>
+}) {
   const [prompt, setPrompt] = useState('')
   const [branch, setBranch] = useState('')
   const [base, setBase] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const growPrompt = (el: HTMLTextAreaElement) => {
+    el.style.height = 'auto'
+    const max = Math.min(window.innerHeight * 0.4, 340)
+    el.style.height = `${Math.min(max, el.scrollHeight)}px`
+  }
+
   const submit = async () => {
+    if (busy) return
     if (!prompt.trim()) {
       setError('Describe the task first')
       return
@@ -20,11 +35,15 @@ function CreateWorktreeModal({ projectId, onClose, onDone }: { projectId: string
     setBusy(true)
     setError(null)
     try {
-      await api.createWorktree({ projectId, prompt: prompt.trim(), branch: branch.trim() || undefined, base: base.trim() || undefined })
-      onDone()
+      const created = await api.createWorktree({
+        projectId,
+        prompt: prompt.trim(),
+        branch: branch.trim() || undefined,
+        base: base.trim() || undefined,
+      })
+      await onDone(created.id)
     } catch (e) {
       setError((e as Error).message)
-    } finally {
       setBusy(false)
     }
   }
@@ -35,7 +54,7 @@ function CreateWorktreeModal({ projectId, onClose, onDone }: { projectId: string
         <div className="modal-h">
           <Icon name="branch" className="lg" />
           <span>New worktree & agent</span>
-          <button type="button" className="iconbtn" onClick={onClose} aria-label="Close">
+          <button type="button" className="iconbtn" onClick={onClose} disabled={busy} aria-label="Close">
             <Icon name="x" />
           </button>
         </div>
@@ -44,7 +63,17 @@ function CreateWorktreeModal({ projectId, onClose, onDone }: { projectId: string
             <label>
               Task prompt <span className="req">*</span>
             </label>
-            <textarea className="textarea" rows={3} placeholder="Describe the task for the agent…" value={prompt} onChange={(e) => setPrompt(e.target.value)} autoFocus />
+            <textarea
+              className="textarea"
+              rows={3}
+              placeholder="Describe the task for the agent… e.g. Implement the login flow from docs/auth.md"
+              value={prompt}
+              onChange={(e) => {
+                setPrompt(e.target.value)
+                growPrompt(e.currentTarget)
+              }}
+              autoFocus
+            />
             <div className="hint">Sent to the agent as its first message. 1 worktree = 1 agent session.</div>
           </div>
           <div className="field">
@@ -61,8 +90,9 @@ function CreateWorktreeModal({ projectId, onClose, onDone }: { projectId: string
           <button type="button" className="btn btn-sec" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="btn btn-pri" onClick={submit} disabled={busy || !prompt.trim()}>
-            <Icon name="play" /> <span>Create worktree & start agent</span>
+          <button type="button" className="btn btn-pri" onClick={() => void submit()} disabled={busy || !prompt.trim()}>
+            {busy ? <Spinner /> : <Icon name="play" />}
+            <span>{busy ? 'Creating worktree & starting agent…' : 'Create worktree & start agent'}</span>
           </button>
         </div>
       </div>
@@ -183,7 +213,21 @@ export function ProjectDetail() {
           </div>
         )}
       </div>
-      {creating && <CreateWorktreeModal projectId={project.id} onClose={() => setCreating(false)} onDone={() => { setCreating(false); void hydrate() }} />}
+      {creating && (
+        <CreateWorktreeModal
+          projectId={project.id}
+          onClose={() => setCreating(false)}
+          onDone={async (worktreeId) => {
+            try {
+              await hydrate()
+            } catch {
+              /* the workspace retries on the next connection update */
+            }
+            setCreating(false)
+            navigate(`/worktrees/${worktreeId}`)
+          }}
+        />
+      )}
     </div>
   )
 }

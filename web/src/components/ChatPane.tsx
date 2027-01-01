@@ -1,14 +1,16 @@
 // The chat half of the workspace: history + live events, plain-text bubbles
 // (user, agent, system) and the composer. Rich-chat renderers are P16.
-import { useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { useChatHistory } from '../hooks/useChatHistory'
 import { sortedEvents, useChatStore } from '../store/chat'
-import { eventText, isRenderableEvent } from '../lib/chat'
+import { eventText, isNearBottom, isRenderableEvent } from '../lib/chat'
 import type { AgentSession, ChatEvent, LocalUserMessage } from '../lib/types'
 import { EmptyState, ErrorBanner, TimeEl } from './ui'
 import { Gem, Icon, Spinner } from '../lib/icons'
 import { ChatComposer } from './ChatComposer'
+
+const EMPTY_LOCAL: LocalUserMessage[] = []
 
 function UserEventBubble({ event }: { event: ChatEvent }) {
   const text = eventText(event)
@@ -105,6 +107,19 @@ export function ChatPane({ session }: { session?: AgentSession }) {
   const { retry } = useChatHistory(sessionId)
   const chat = useChatStore((s) => (sessionId ? s.bySession[sessionId] : undefined))
 
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const [nearBottom, setNearBottom] = useState(true)
+  const [seenSeq, setSeenSeq] = useState(0)
+  const firstLoadRef = useRef(true)
+  const prevNearRef = useRef(true)
+  const rafRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
+
   const retryLocal = useCallback(
     async (localId: string) => {
       if (!sessionId) return
@@ -112,6 +127,7 @@ export function ChatPane({ session }: { session?: AgentSession }) {
       const message = state?.local.find((m) => m.localId === localId)
       if (!message) return
       if (!useChatStore.getState().retryLocalMessage(sessionId, localId)) return
+      setNearBottom(true)
       try {
         await api.sendMessage(sessionId, message.text)
         useChatStore.getState().finishLocalMessage(sessionId, localId, 'sent')
@@ -127,6 +143,7 @@ export function ChatPane({ session }: { session?: AgentSession }) {
       if (!sessionId) return
       const localId = useChatStore.getState().startLocalMessage(sessionId, text)
       if (localId === null) return
+      setNearBottom(true)
       try {
         await api.sendMessage(sessionId, text)
         useChatStore.getState().finishLocalMessage(sessionId, localId, 'sent')
@@ -137,10 +154,57 @@ export function ChatPane({ session }: { session?: AgentSession }) {
     [sessionId],
   )
 
-  const events = chat ? sortedEvents(chat) : []
-  const renderable = events.filter(isRenderableEvent)
-  const local = chat?.local ?? []
+  const events = useMemo(() => (chat ? sortedEvents(chat) : []), [chat])
+  const renderable = useMemo(() => events.filter(isRenderableEvent), [events])
+  const local = chat?.local ?? EMPTY_LOCAL
   const hasContent = renderable.length > 0 || local.length > 0
+  const unseen = nearBottom ? 0 : renderable.filter((event) => event.type !== 'system' && event.seq > seenSeq).length
+
+  const latestRenderableSeq = () => {
+    const state = sessionId ? useChatStore.getState().bySession[sessionId] : undefined
+    const now = state ? sortedEvents(state).filter(isRenderableEvent) : []
+    return now.length > 0 ? now[now.length - 1].seq : 0
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !session || !chat?.loaded) return
+    if (firstLoadRef.current) {
+      firstLoadRef.current = false
+      el.scrollTop = el.scrollHeight
+      return
+    }
+    if (nearBottom) el.scrollTop = el.scrollHeight
+  }, [renderable, local, chat?.loaded, session, nearBottom])
+
+  const handleScroll = () => {
+    if (rafRef.current !== null) return
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      const el = scrollRef.current
+      if (!el) return
+      const near = isNearBottom(el)
+      if (near !== prevNearRef.current) {
+        prevNearRef.current = near
+        setSeenSeq(latestRenderableSeq())
+      }
+      setNearBottom((prev) => (prev === near ? prev : near))
+    })
+  }
+
+  const jumpToLatest = () => {
+    const el = scrollRef.current
+    if (!el) return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo({ top: el.scrollHeight, behavior: reduced ? 'auto' : 'smooth' })
+    } else {
+      el.scrollTop = el.scrollHeight
+    }
+    prevNearRef.current = true
+    setNearBottom(true)
+    setSeenSeq(latestRenderableSeq())
+  }
 
   let body
   if (!session) {
@@ -189,12 +253,26 @@ export function ChatPane({ session }: { session?: AgentSession }) {
   return (
     <section className="chat-pane" aria-label="Chat">
       <div className="chat-wrap">
-        <div className="chat-scroll">
+        <div className="chat-scroll" ref={scrollRef} onScroll={handleScroll}>
           <div className="chat-list" role="log" aria-label="Conversation">
             {body}
           </div>
         </div>
+        {unseen > 0 && (
+          <button type="button" className="jumpbtn" onClick={jumpToLatest}>
+            <Icon name="down" />
+            <span>
+              {unseen} new message{unseen === 1 ? '' : 's'}
+            </span>
+          </button>
+        )}
       </div>
+      {session?.status === 'working' && (
+        <div className="proc">
+          <span className="dot" />
+          <span>Agent is working…</span>
+        </div>
+      )}
       <ChatComposer sessionStatus={session?.status ?? null} sending={chat?.sending ?? false} onSend={send} />
     </section>
   )

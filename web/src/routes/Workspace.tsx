@@ -105,7 +105,7 @@ export function Workspace() {
       </div>
 
       <div className="ws-body" data-tab={tab}>
-        <ChatPane session={session} />
+        <ChatPane key={session?.id ?? 'none'} session={session} />
 
         <aside className="changes-pane" aria-label="Changes">
           <div className="changes-scroll">

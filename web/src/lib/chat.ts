@@ -14,3 +14,13 @@ export function isRenderableEvent(event: ChatEvent): boolean {
   if (event.type === 'agent_message') return eventText(event).length > 0 || event.content.streaming === true
   return true
 }
+
+export const NEAR_BOTTOM_PX = 90
+
+/** "Near the bottom" is the reference's 90px window from the end of the scroll. */
+export function isNearBottom(
+  el: { scrollHeight: number; scrollTop: number; clientHeight: number },
+  threshold = NEAR_BOTTOM_PX,
+): boolean {
+  return el.scrollHeight - el.scrollTop - el.clientHeight < threshold
+}

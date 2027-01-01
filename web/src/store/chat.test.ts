@@ -183,4 +183,27 @@ describe('useChatStore', () => {
     store.finishLocalMessage('s1', localId, 'sent')
     expect(store.retryLocalMessage('s1', localId)).toBe(false)
   })
+
+  it('receiveHistory reconciles a matching optimistic bubble and ignores stale revs', () => {
+    const store = useChatStore.getState()
+    store.startLocalMessage('s1', 'hi')
+    store.receiveHistory('s1', [
+      event({ seq: 1, type: 'user_message', content: { text: 'hi' } }),
+      event({ seq: 2, rev: 1, content: { text: 'one' } }),
+    ])
+    const s1 = useChatStore.getState().bySession.s1
+    expect(s1.local).toHaveLength(0)
+    expect(s1.loaded).toBe(true)
+    expect(s1.events[1].type).toBe('user_message')
+
+    store.receiveHistory('s1', [event({ seq: 2, rev: 1, content: { text: 'stale' } })])
+    expect(useChatStore.getState().bySession.s1.events[2].content.text).toBe('one')
+  })
+
+  it('keeps the send lock per session', () => {
+    const store = useChatStore.getState()
+    expect(store.startLocalMessage('s1', 'one')).not.toBeNull()
+    expect(store.startLocalMessage('s2', 'two')).not.toBeNull()
+    expect(store.startLocalMessage('s1', 'again')).toBeNull()
+  })
 })

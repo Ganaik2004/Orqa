@@ -59,6 +59,24 @@ describe('ChatComposer', () => {
     expect(textarea).toBeDisabled()
     expect(screen.getByText('Disconnected — actions are disabled while reconnecting')).toBeInTheDocument()
     expect(sendButton).toBeDisabled()
+    expect(sendButton).toHaveAttribute('title', 'Disconnected — actions are disabled while reconnecting')
+  })
+
+  it('disables the composer for a missing session', () => {
+    const { textarea, sendButton } = setup(null)
+    expect(textarea).toBeDisabled()
+    expect(screen.getByText('No session')).toBeInTheDocument()
+    expect(sendButton).toBeDisabled()
+  })
+
+  it('sends with the Send button and keeps focus in the textarea', async () => {
+    const user = userEvent.setup()
+    const { onSend, textarea, sendButton } = setup()
+    await user.type(textarea, 'hello')
+    await user.click(sendButton)
+    expect(onSend).toHaveBeenCalledWith('hello')
+    expect(textarea.value).toBe('')
+    expect(textarea).toHaveFocus()
   })
 
   it('disables the composer for an exited session', () => {
