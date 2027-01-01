@@ -49,7 +49,7 @@ def login(request : Request) -> dict:
 
     result = auth.verify(token)
 
-    if not result.ok or result.payload["scope"] != TokenScope.CLI:
+    if not result.ok or result.payload is None or result.payload.get("scope") != TokenScope.CLI:
             raise HTTPException(status_code=401, detail="a valid CLI token is required")
 
     return {"code": request.app.state.codes.mint(), "expiresInMs": CODE_TTL_MS}
@@ -96,9 +96,9 @@ def check(request : Request) -> dict:
     if token is None:
         raise HTTPException(status_code=401, detail="not authenticated")
     result = auth.verify(token)
-    if not result.ok:
+    if not result.ok or result.payload is None:
         raise HTTPException(status_code=401, detail="not authenticated")
-    return {"ok": True, "scope": result.payload["scope"]}
+    return {"ok": True, "scope": result.payload.get("scope")}
 
 
 @router.post("/auth/logout")

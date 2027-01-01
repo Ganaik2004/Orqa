@@ -50,5 +50,5 @@ def rm(mode_ref: str = typer.Argument(..., help="Mode id or name.")) -> None:
     if mode is None:
         die(f"Mode '{mode_ref}' not found.", 2)
 
-    delete(f"/modes/{mode['id']}")
-    success(f"Remove mode : {mode['name']}")
+    delete(f"/modes/{mode['id']}")  # type: ignore[index]
+    success(f"Remove mode : {mode['name']}")  # type: ignore[index]

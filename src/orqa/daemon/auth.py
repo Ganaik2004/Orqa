@@ -101,7 +101,7 @@ class AuthState:
         if scope == TokenScope.BROWSER:
             token_id = token.split(".", 1)[0]
             result = verify_token(token, self.secret, self.browser_epoch)
-            if result.ok:
+            if result.ok and result.payload is not None:
                 self._browser_sessions[token_id] = BrowserSession(
                     token_id=token_id,
                     issued_at=result.payload["iat"],

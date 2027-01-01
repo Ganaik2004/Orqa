@@ -32,6 +32,7 @@ def build_app(store : Store, version : str , port : int , started_at : float , a
     app.state.codes = OneTimeCodeStore()
     app.state.hub = WsHub()
     app.state.bus = EventBus()
+    app.state.adapters = {}
     app.include_router(health_router)
     app.include_router(projects_router , prefix="/api")
     app.include_router(worktrees_router , prefix="/api")

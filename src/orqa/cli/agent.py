@@ -1,125 +1,16 @@
-"""`orqa agent ...` — create and drive AI agent sessions."""
-
-import time
-from pathlib import Path
-
 import typer
 
-from orqa.cli.client import get, post
-from orqa.cli.output import die, print_json, print_table, success, warn
+from orqa.cli.client import _send
 
-app = typer.Typer(name="agent", help="Manage AI agent sessions.")
-
-SETTLE_STATES = ("idle", "waiting_for_human")
-SETTLE_POLL_S = 0.5
-SPAWN_TIMEOUT_S = 30.0
+app = typer.Typer()
 
 
-def _resolve_prompt(prompt: str | None, prompt_file: str | None) -> str | None:
-    if prompt_file is None:
-        return prompt
-    try:
-        return Path(prompt_file).read_text(encoding="utf-8")
-    except OSError as e:
-        die(f"Cannot read the prompt file: {e}", 1)
-
-
-def _wait_settled(session_id: str, timeout_ms: int) -> bool:
-    """Poll the session until it settles (idle / waiting_for_human) or the timeout runs out."""
-    deadline = time.monotonic() + timeout_ms / 1000
-    while time.monotonic() < deadline:
-        state = get(f"/sessions/{session_id}").json()["state"]
-        if state in SETTLE_STATES:
-            return True
-        time.sleep(SETTLE_POLL_S)
-    return False
-
-
-@app.command("create")
-def create(
-    worktree_id: str = typer.Argument(..., help="Worktree id."),
-    prompt: str | None = typer.Option(None, "--prompt", help="Initial task for the agent."),
-    prompt_file: str | None = typer.Option(None, "--prompt-file", help="Read the prompt from a file."),
-    name: str | None = typer.Option(None, "--name", help="Display name."),
-    mode: str | None = typer.Option(None, "--mode", help="Mode id."),
-    model: str | None = typer.Option(None, "--model", help="Model override."),
-) -> None:
-    prompt = _resolve_prompt(prompt, prompt_file)
-
-    body = post(
-        "/sessions",
-        {
-            "worktreeId": worktree_id,
-            "type": "agent",
-            "prompt": prompt,
-            "name": name,
-            "mode": mode,
-            "model": model,
-        },
-        timeout=SPAWN_TIMEOUT_S,
-    ).json()
-
-    if body.get("readySignal") and not body["ready"]:
-        warn(f"Agent '{body['id']}' did not signal ready within the timeout.")
-
-    success(f"Created agent session: {body['name'] or body['id']}")
-    print(body["id"])
-
-
-@app.command("send")
-def send(
-    session_id: str = typer.Argument(..., help="Session id."),
-    message: str = typer.Argument(..., help="Message to deliver."),
-    wait: bool = typer.Option(False, "--wait", help="Block until the agent settles again."),
-    timeout: int = typer.Option(60_000, "--timeout", help="Milliseconds to wait (with --wait)."),
-) -> None:
-    post(f"/sessions/{session_id}/send", {"data": message})
-
-    if wait:
-        if not _wait_settled(session_id, timeout):
-            warn("The agent did not signal ready within the timeout.")
-
-
-@app.command("ls")
-def ls(
-    worktree: str | None = typer.Option(None, "--worktree", help="Filter by worktree id."),
-    json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
-) -> None:
-    sessions = get("/sessions").json()
-    if worktree is not None:
-        sessions = [s for s in sessions if s["worktreeId"] == worktree]
-
-    if json:
-        print_json(sessions)
-
-    rows = [[s["id"], s["name"] or "", s["worktreeId"] or "", s["type"], s["state"]] for s in sessions]
-    print_table(["ID", "Name", "Worktree", "Type", "State"], rows)
-
-
-@app.command("info")
-def info(
-    session_id: str = typer.Argument(..., help="Session id."),
-    json: bool = typer.Option(False, "--json", help="Emit a single JSON value."),
-) -> None:
-    session = get(f"/sessions/{session_id}").json()
-
-    if json:
-        print_json(session)
-
-    rows = [
-        ["ID", session["id"]],
-        ["Name", session["name"] or ""],
-        ["Worktree", session["worktreeId"] or ""],
-        ["Type", session["type"]],
-        ["State", session["state"]],
-    ]
-    print_table(["Field", "Value"], rows)
-
-
-@app.command("rename")
-def rename(
-    session_id: str = typer.Argument(..., help="Session id."),
-    name: str = typer.Argument(..., help="New display name."),
-) -> None:
-    post(f"/sessions/{session_id}/rename", {"name": name})
-    success(f"Renamed session: {session_id}")
+@app.command()
+def send(session_id: str, text: str):
+    """Send a message to an agent session."""
+    resp = _send("POST", f"/sessions/{session_id}/messages", json={"text": text})
+    if resp.status_code == 200:
+        typer.echo(f"Sent to {session_id}")
+    else:
+        typer.echo(f"Error: {resp.status_code} - {resp.text}")
+        raise typer.Exit(code=1)

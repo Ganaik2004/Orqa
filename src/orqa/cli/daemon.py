@@ -71,6 +71,8 @@ def stop() -> None:
     if not port or not pid or not _health_ok(port):
         die("Daemon is not running.", int(ExitCode.DAEMON_DOWN))
 
+    if not isinstance(pid, int) or not isinstance(port, int):
+        die("Daemon is not running.", int(ExitCode.DAEMON_DOWN))
     os.kill(pid, signal.SIGTERM)
 
     deadline = time.monotonic() + STOP_TIMEOUT_S
@@ -87,7 +89,7 @@ def stop() -> None:
 def status(json: bool = typer.Option(False, "--json", help="Emit a single JSON value."), ) -> None:
     cfg = load_config()
     port = cfg.get("port")
-    alive = bool(port) and _health_ok(port)
+    alive = isinstance(port, int) and _health_ok(port)
     info = {
         "running": alive,
         "pid": cfg.get("pid"),

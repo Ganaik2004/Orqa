@@ -80,6 +80,6 @@ while read -r name; do
   else
     remove_release "$dir"
   fi
-done < <(ls -1 "$DEPLOY_ROOT/releases" | sort -rn)
+done < <(find "$DEPLOY_ROOT/releases" -maxdepth 1 -mindepth 1 -printf '%f\n' | sort -rn)
 
 echo "Deployed build $BUILD_NUMBER -> $DEPLOY_ROOT/current"

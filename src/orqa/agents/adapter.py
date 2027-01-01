@@ -107,6 +107,26 @@ class SetModeParams(BaseModel):
     mode_id: str = Field(alias="modeId")
 
 
+class PromptTurnOutcome(BaseModel):
+    """Outcome of a completed prompt turn."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    stop_reason: str = Field(alias="stopReason")
+    usage: dict[str, Any] | None = None
+
+class PromptTurn:
+    """Handle to an in-flight prompt turn.
+
+    `updates` is an async iterator yielding raw session/update dicts.
+    `result` is a future resolving to the turn outcome.
+    """
+
+    def __init__(self, updates, result , out_of_band = None):
+        self.updates = updates
+        self.result = result
+        self.out_of_band = out_of_band
+
 class AgentAdapter(ABC):
     """Abstract interface for talking to an agent CLI via ACP.
 
@@ -127,6 +147,16 @@ class AgentAdapter(ABC):
     @abstractmethod
     async def set_mode(self, session_id: str, mode_id: str) -> None:
         """Set the operating mode for a session (e.g. 'default')."""
+        ...
+
+    @abstractmethod
+    async def send_prompt(self, session_id: str, prompt: str) -> PromptTurn:
+        """Send a prompt. Return a PromptTurn handle immediately."""
+        ...
+
+    @abstractmethod
+    async def cancel(self, session_id: str) -> None:
+        """Cancel the active prompt for a session."""
         ...
 
 

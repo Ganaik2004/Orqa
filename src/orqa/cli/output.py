@@ -1,11 +1,11 @@
 import json
 import sys
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NoReturn
 
 try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    sys.stderr.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 except (AttributeError, ValueError):
     pass
 
@@ -43,7 +43,7 @@ def print_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> None:
         print(line)
 
 
-def die(message: str, code: int | None = None) -> None:
+def die(message: str, code: int | None = None) -> NoReturn:
     """Print an error to stderr and exit with the given code (default 1)."""
     print(f"{RED}error:{RESET} {message}", file=sys.stderr)
     sys.exit(code if code is not None else 1)

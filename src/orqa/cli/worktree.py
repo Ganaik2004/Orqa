@@ -16,6 +16,7 @@ def _resolve_prompt(prompt: str | None, prompt_file: str | None) -> str | None:
         return Path(prompt_file).read_text(encoding="utf-8")
     except OSError as e:
         die(f"Cannot read the prompt file: {e}", 1)
+    return None  # unreachable, die() exits
 
 
 @app.command("create")

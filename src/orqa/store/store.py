@@ -4,7 +4,7 @@ from pathlib import Path
 
 from orqa.errors import ConflictError, NotFoundError
 from orqa.timeutil import now_iso
-from orqa.types import AgentSession, LifecycleState, Project, Worktree, WorktreeStatus
+from orqa.types import AgentSession, ChatEvent, ChatEventType, LifecycleState, Project, Worktree, WorktreeStatus
 
 from .schema import ensure_schema
 
@@ -201,8 +201,7 @@ class Store:
 
     def update_session_rules_source(self, session_id: str, rules_source: str | None) -> bool:
         cur = self.conn.execute(
-            "UPDATE agent_sessions SET rulesSource = ?, updatedAt = ? WHERE id = ?",
-            (rules_source, now_iso(), session_id),
+            "UPDATE agent_sessions SET rulesSource = ?, updatedAt = ? WHERE id = ?",  (rules_source, now_iso(), session_id),
         )
         self.conn.commit()
         return cur.rowcount > 0
@@ -220,6 +219,70 @@ class Store:
         self.conn.commit()
         if cur.rowcount == 0:
             raise NotFoundError(f"Session '{session_id}' not found.")
+
+    # ---- chat events ----
+
+    def add_chat_event(self, event: ChatEvent) -> None:
+            self.conn.execute(
+                "INSERT INTO chat_events "
+                "(id, sessionId, seq, rev, type, content, deliveryState,  createdAt) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    event.id, event.session_id, event.seq, event.rev,
+                    event.type.value, __import__("json").dumps(event.content),
+                    event.delivery_state, event.created_at,
+                ),
+            )
+            self.conn.commit()
+
+    def get_chat_event(self, session_id: str, seq: int) -> ChatEvent  | None:
+        row = self.conn.execute(
+            "SELECT * FROM chat_events WHERE sessionId = ? AND seq = ?",
+            (session_id, seq),
+        ).fetchone()
+        return self._row_to_chat_event(row) if row is not None else None
+
+    def update_chat_event(self, event: ChatEvent) -> bool:
+        cur = self.conn.execute(
+            "UPDATE chat_events SET rev = ?, type = ?, content = ?, deliveryState = ? "
+            "WHERE sessionId = ? AND seq = ?",
+            (
+                event.rev, event.type.value, __import__("json").dumps(event.content),
+                event.delivery_state, event.session_id, event.seq,
+            ),
+        )
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def get_chat_events(self, session_id: str, after_seq: int = 0,limit: int = 50) -> list[ChatEvent]:
+        rows = self.conn.execute(
+            "SELECT * FROM chat_events WHERE sessionId = ? AND seq > ? "
+            "ORDER BY seq ASC, rev ASC LIMIT ?",
+            (session_id, after_seq, limit),
+        ).fetchall()
+        return [self._row_to_chat_event(row) for row in rows]
+
+    def get_max_seq(self, session_id: str) -> int:
+        row = self.conn.execute(
+            "SELECT COALESCE(MAX(seq), 0) as max_seq FROM chat_events WHERE sessionId = ?",
+            (session_id,),
+        ).fetchone()
+        return int(row["max_seq"]) if row is not None else 0
+
+    def get_chat_event_by_tool_call_id(self, session_id: str, tool_call_id: str) -> ChatEvent | None:
+        rows = self.conn.execute(
+            "SELECT * FROM chat_events WHERE sessionId = ? AND type = ?",
+            (session_id, "tool_call"),
+        ).fetchall()
+        for row in rows:
+            event = self._row_to_chat_event(row)
+            if event.content.get("toolCallId") == tool_call_id:
+                return event
+        return None
+
+
+
+
 
     # ---- row converters ----
 
@@ -264,4 +327,18 @@ class Store:
             created_at=row["createdAt"],
             updated_at=row["updatedAt"],
             last_activity_at=row["lastActivityAt"],
+        )
+
+    @staticmethod
+    def _row_to_chat_event(row: sqlite3.Row) -> ChatEvent:
+        import json
+        return ChatEvent(
+            id=row["id"],
+            session_id=row["sessionId"],
+            seq=row["seq"],
+            rev=row["rev"],
+            type=ChatEventType(row["type"]),
+            content=json.loads(row["content"]),
+            delivery_state=row["deliveryState"],
+            created_at=row["createdAt"],
         )

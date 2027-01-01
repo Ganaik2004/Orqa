@@ -20,7 +20,7 @@ def acquire_lock() -> BinaryIO:
     try:
         if os.name == "nt":
             import msvcrt
-            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)  # type: ignore[attr-defined]
         else:
             import fcntl
             fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

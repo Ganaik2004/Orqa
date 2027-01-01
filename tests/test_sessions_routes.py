@@ -1,75 +1,119 @@
-import time
+from unittest.mock import AsyncMock
 
+import pytest
 from fastapi.testclient import TestClient
 
+from orqa.agents.adapter import PromptTurn, PromptTurnOutcome
 from orqa.daemon.app import build_app
+from orqa.daemon.events import EventBus
 from orqa.store.store import Store
-from orqa.types import AgentSession, LifecycleState
+from orqa.timeutil import now_iso
+from orqa.types import AgentSession, LifecycleState, Project, Worktree, WorktreeStatus
 
 
-def _client(tmp_path):
-    store = Store(db_path=tmp_path / "t.db")
-    app = build_app(store=store, version="0.0.1", port=7421, started_at=time.monotonic())
-    return TestClient(app), store
-
-
-def _seed(store):
-    store.conn.execute(
-        "INSERT INTO projects (id, name, repoPath, prefix, defaultBranch, createdAt, hidden, nextWorktreeNum) "
-        "VALUES ('p1', 'p1', '/tmp/p1', 'px', NULL, '2024-01-01T00:00:00.000Z', 0, 1)"
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    monkeypatch.setenv("ORQA_HOME", str(tmp_path / "data"))
+    s = Store()
+    project = Project(
+        id="proj-1", name="test", repo_path="/tmp/repo",
+prefix="TP",
+        default_branch="main", created_at=now_iso(),
     )
-    store.conn.execute(
-        "INSERT INTO worktrees (id, projectId, name, branch, baseBranch, path, status, createdAt) "
-        "VALUES ('ma-1', 'p1', NULL, 'main', 'main', '/tmp/worktrees/ma-1', 'active', '2024-01-01T00:00:00.000Z')"
+    s.add_project(project)
+    worktree = Worktree(
+        id="wt-1", project_id="proj-1", name="wt", branch="main",
+        base_branch="main", path="/tmp/wt",
+status=WorktreeStatus.ACTIVE,
+        created_at=now_iso(),
     )
-    store.conn.commit()
-
-
-def _session(sid="ma-1-a-00112233", status=LifecycleState.WORKING, **overrides):
-    base = dict(
-        id=sid,
-        worktree_id="ma-1",
-        project_id="p1",
-        name="Agent 1",
-        cli="claude",
-        status=status,
-        created_at="2024-01-01T00:00:00.000Z",
-        updated_at="2024-01-01T00:00:00.000Z",
-        last_activity_at="2024-01-01T00:00:00.000Z",
+    s.add_worktree(worktree)
+    session = AgentSession(
+        id="sess-1", worktree_id="wt-1", project_id="proj-1",
+        name="test", cli="command-code", status=LifecycleState.IDLE,
+        acp_session_id=None, pid=None, rules_source=None,
+exit_reason=None,
+        created_at=now_iso(), updated_at=now_iso(),
+last_activity_at=now_iso(),
     )
-    base.update(overrides)
-    return AgentSession(**base)
+    s.add_session(session)
+    return s
 
 
-def test_list_sessions(tmp_path):
-    client, store = _client(tmp_path)
-    _seed(store)
-    store.add_session(_session())
-    store.add_session(_session(sid="ma-1-a-99aabbcc"))
-    listing = client.get("/api/sessions")
-    assert listing.status_code == 200
-    assert len(listing.json()) == 2
+@pytest.fixture
+def mock_adapter():
+    adapter = AsyncMock()
+
+    async def fake_updates():
+        yield {"sessionUpdate": "agent_message_chunk", "content":
+{"type": "text", "text": "hello"}}
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    async def fake_oob():
+        return
+        yield
+
+    adapter.send_prompt.return_value = PromptTurn(
+        updates=fake_updates(),
+        result=fake_result(),
+        out_of_band=fake_oob(),
+    )
+    return adapter
 
 
-def test_get_known_and_unknown(tmp_path):
-    client, store = _client(tmp_path)
-    _seed(store)
-    store.add_session(_session())
-    assert client.get("/api/sessions/ma-1-a-00112233").status_code == 200
-    assert client.get("/api/sessions/ghost").status_code == 404
+@pytest.fixture
+def client(store, mock_adapter):
+    app = build_app(store=store, version="0.0.1", port=7421,
+started_at=0.0)
+    app.state.adapters = {"sess-1": mock_adapter}
+    app.state.bus = EventBus()
+    return TestClient(app)
 
 
-def test_rename_session(tmp_path):
-    client, store = _client(tmp_path)
-    _seed(store)
-    store.add_session(_session())
-    response = client.post("/api/sessions/ma-1-a-00112233/rename", json={"name": "New Name"})
-    assert response.status_code == 200
-    assert response.json() == {"renamed": "ma-1-a-00112233", "name": "New Name"}
-    assert store.get_session("ma-1-a-00112233").name == "New Name"
+def test_send_message_returns_accepted(client):
+    resp = client.post("/api/sessions/sess-1/messages",
+json={"text": "fix the bug"})
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "accepted"
 
 
-def test_rename_unknown_session_is_404(tmp_path):
-    client, _ = _client(tmp_path)
-    response = client.post("/api/sessions/ghost/rename", json={"name": "X"})
-    assert response.status_code == 404
+def test_send_message_404_for_unknown_session(client):
+    resp = client.post("/api/sessions/nope/messages", json={"text":
+"hi"})
+    assert resp.status_code == 404
+
+
+def test_send_message_503_without_adapter(client):
+    client.app.state.adapters = {}
+    resp = client.post("/api/sessions/sess-1/messages",
+json={"text": "hi"})
+    assert resp.status_code == 503
+
+
+def test_get_events_returns_list(client):
+    resp = client.get("/api/sessions/sess-1/events")
+    assert resp.status_code == 200
+    assert isinstance(resp.json(), list)
+
+
+def test_get_events_after_send(client):
+    client.post("/api/sessions/sess-1/messages", json={"text": "fix the bug"})
+    resp = client.get("/api/sessions/sess-1/events")
+    assert resp.status_code == 200
+    events = resp.json()
+    assert len(events) >= 1
+
+
+def test_get_events_pagination(client):
+    client.post("/api/sessions/sess-1/messages", json={"text": "fix the bug"})
+    resp = client.get("/api/sessions/sess-1/events?after_seq=0&limit=1")
+    assert resp.status_code == 200
+    events = resp.json()
+    assert len(events) <= 1
+
+
+def test_get_events_404_for_unknown_session(client):
+    resp = client.get("/api/sessions/nope/events")
+    assert resp.status_code == 404

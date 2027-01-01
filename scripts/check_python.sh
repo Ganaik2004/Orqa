@@ -1,3 +1,4 @@
+#!/bin/bash
 set -euo pipefail
 
 MIN_MAJOR="${MIN_MAJOR:-3}"

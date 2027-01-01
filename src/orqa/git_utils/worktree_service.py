@@ -83,7 +83,7 @@ def create_worktree_record(store : Store,
         resolved_branch = resolve_branch_for_create(project.repo_path, prompt, wt_id)
 
     try:
-        worktree_add(project.repo_path, wt_path, resolved_branch, base_branch)
+        worktree_add(project.repo_path, str(wt_path), resolved_branch, base_branch)
     except GitError as e:
         raise CliError(str(e)) from e
 

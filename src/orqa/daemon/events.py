@@ -28,7 +28,11 @@ class EventBus:
 
     async def next_event(self) -> ServerEvent | None:
         item = await asyncio.to_thread(self._pending.get)
-        return None if item is _CLOSED else item
+        if item is _CLOSED:
+            return None
+        if isinstance(item, ServerEvent):
+            return item
+        return None
 
 
 

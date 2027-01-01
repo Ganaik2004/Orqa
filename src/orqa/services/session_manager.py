@@ -1,9 +1,23 @@
+import asyncio
 from pathlib import Path
 
 from orqa.agents.adapter import AgentAdapter, NewSessionResult
+from orqa.agents.normalizer import normalize_update
+from orqa.daemon.event_pipeline import save_then_broadcast
+from orqa.daemon.events import EventBus
 from orqa.store.store import Store
 from orqa.timeutil import now_iso
-from orqa.types import AgentSession, LifecycleState
+from orqa.types import AgentSession, ChatEvent, LifecycleState
+
+# Valid status transitions: {current: [allowed_next]}
+VALID_TRANSITIONS: dict[LifecycleState, list[LifecycleState]] = {
+    LifecycleState.NOT_STARTED: [LifecycleState.IDLE],
+    LifecycleState.IDLE: [LifecycleState.WORKING, LifecycleState.EXITED],
+    LifecycleState.WORKING: [LifecycleState.IDLE, LifecycleState.WAITING_FOR_HUMAN, LifecycleState.EXITED],
+    LifecycleState.WAITING_FOR_HUMAN: [LifecycleState.WORKING, LifecycleState.EXITED],
+    LifecycleState.DONE: [],  # terminal state
+    LifecycleState.EXITED: [],  # terminal state
+}
 
 
 async def create_agent_session(
@@ -30,9 +44,9 @@ async def create_agent_session(
     deliver_rules(session, worktree_path, None, store)
 
     # 4. Mark as idle (ready for prompts).
+    transition_status(store, session.id, LifecycleState.IDLE)
     session.status = LifecycleState.IDLE
     session.updated_at = now_iso()
-    store.update_session_status(session.id, LifecycleState.IDLE)
 
     return session
 
@@ -77,3 +91,152 @@ def deliver_rules(
         return None
 
     return Path(rules_path).read_text(encoding="utf-8")
+
+
+def valid_transition(current: LifecycleState, new: LifecycleState) -> bool:
+    """Check if transitioning from current to new is allowed."""
+    return new in VALID_TRANSITIONS.get(current, [])
+
+
+def transition_status(
+    store: Store,
+    session_id: str,
+    new_status: LifecycleState,
+    exit_reason: str | None = None,
+) -> bool:
+    """Transition a session's status. Returns True if successful.
+
+    This is the ONLY function that should call store.update_session_status().
+    All other code should call this function instead.
+    """
+    session = store.get_session(session_id)
+    if session is None:
+        return False
+    if not valid_transition(session.status, new_status):
+        return False
+    return store.update_session_status(session_id, new_status, exit_reason)
+
+
+async def run_turn(
+    adapter: AgentAdapter,
+    store: Store,
+    session: AgentSession,
+    prompt: str,
+    bus: EventBus,
+) -> list[ChatEvent]:
+    """Send a prompt, collect streamed events, update status.
+
+    Returns the list of raw updates collected.
+    (normalize + save + broadcast will be added in P12.8/P12.9.)
+    """
+    # 1. Mark status as working.
+    transition_status(store, session.id, LifecycleState.WORKING)
+    session.status = LifecycleState.WORKING
+
+    # 2. Send the prompt (returns immediately).
+    turn = await adapter.send_prompt(session.id, prompt)
+
+    # 3. Collect updates as they arrive.
+    collected = []
+    seq_counter = [store.get_max_seq(session.id)]
+    async for raw_update in turn.updates:
+        seq_counter[0] += 1
+        event = normalize_update(raw_update, session.id, seq_counter[0])
+        if event is not None:
+            await save_then_broadcast(event, store, bus)
+            collected.append(event)
+    # 4. Wait for the turn to complete.
+    await turn.result
+
+    if turn.out_of_band is not None:
+        while True:
+            try:
+                raw_update = await asyncio.wait_for(
+                    turn.out_of_band.__anext__(), timeout=0.1
+                )
+            except (TimeoutError, StopAsyncIteration):
+                break
+            seq_counter[0] += 1
+            event = normalize_update(raw_update, session.id, seq_counter[0])
+            if event is not None:
+                await save_then_broadcast(event, store, bus)
+                collected.append(event)
+
+    # 5. Mark status as idle.
+    transition_status(store, session.id, LifecycleState.IDLE)
+    session.status = LifecycleState.IDLE
+    session.updated_at = now_iso()
+
+    return collected
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

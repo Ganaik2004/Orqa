@@ -99,8 +99,7 @@ async def ws_endpoint(websocket : WebSocket) -> None:
         return
 
     conn = SocketConnection(websocket)
-    store = state.store
-    sender = asyncio.create_task(conn.run_sender())
+    asyncio.create_task(conn.run_sender())
     hub.register_connection(conn)
     try:
         while True:
@@ -109,10 +108,12 @@ async def ws_endpoint(websocket : WebSocket) -> None:
             if message.type == "ping":
                 conn.send(pong_message())
             elif message.type == "subscribe":
-                ids = [str(item) for item in message.payload["sessionIds"]]
+                raw_ids = message.payload.get("sessionIds")
+                ids = [str(item) for item in (raw_ids if isinstance(raw_ids, list) else [])]
                 conn.subscribe(ids)
             elif message.type == "unsubscribe":
-                ids = [str(item) for item in message.payload["sessionIds"]]
+                raw_ids = message.payload.get("sessionIds")
+                ids = [str(item) for item in (raw_ids if isinstance(raw_ids, list) else [])]
                 conn.unsubscribe(ids)
     except WebSocketDisconnect:
         pass

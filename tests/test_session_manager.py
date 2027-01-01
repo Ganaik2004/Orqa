@@ -3,8 +3,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from orqa.agents.adapter import NewSessionResult
-from orqa.services.session_manager import create_agent_session
+from orqa.agents.adapter import NewSessionResult, PromptTurn, PromptTurnOutcome
+from orqa.services.session_manager import create_agent_session, deliver_rules, find_rules_file, run_turn, transition_status, valid_transition
 from orqa.store.store import Store
 from orqa.timeutil import now_iso
 from orqa.types import AgentSession, LifecycleState, Project, Worktree, WorktreeStatus
@@ -64,6 +64,11 @@ def session(store):
     )
     store.add_session(s)
     return s
+
+@pytest.fixture
+def bus():
+    from orqa.daemon.events import EventBus
+    return EventBus()
 
 
 def test_create_agent_session_saves_acp_id(mock_adapter, store, session):
@@ -125,7 +130,7 @@ def test_create_agent_session_calls_new_session_with_cwd(mock_adapter, store, se
 
 
 
-from orqa.services.session_manager import deliver_rules, find_rules_file
+
 
 
 def test_find_rules_file_in_worktree(tmp_path):
@@ -181,3 +186,199 @@ def test_deliver_rules_returns_none_when_missing(tmp_path, store, session):
     assert session.rules_source is None
     from_db = store.get_session(session.id)
     assert from_db.rules_source is None
+
+
+
+# ---------- valid_transition ----------
+
+def test_valid_transition_idle_to_working():
+    assert valid_transition(LifecycleState.IDLE, LifecycleState.WORKING) is True
+
+
+def test_valid_transition_working_to_idle():
+    assert valid_transition(LifecycleState.WORKING, LifecycleState.IDLE) is True
+
+
+def test_valid_transition_working_to_exited():
+    assert valid_transition(LifecycleState.WORKING, LifecycleState.EXITED) is True
+
+
+def test_valid_transition_idle_to_exited():
+    assert valid_transition(LifecycleState.IDLE, LifecycleState.EXITED) is True
+
+
+def test_invalid_transition_exited_to_idle():
+    assert valid_transition(LifecycleState.EXITED, LifecycleState.IDLE) is False
+
+
+def test_invalid_transition_done_to_working():
+    assert valid_transition(LifecycleState.DONE, LifecycleState.WORKING) is False
+
+
+def test_invalid_transition_idle_to_idle():
+    assert valid_transition(LifecycleState.IDLE, LifecycleState.IDLE) is False
+
+
+# ---------- transition_status ----------
+
+def test_transition_status_success(store, session):
+    # IDLE -> WORKING should succeed.
+    result = transition_status(store, session.id, LifecycleState.WORKING)
+    assert result is True
+    from_db = store.get_session(session.id)
+    assert from_db.status == LifecycleState.WORKING
+
+
+def test_transition_status_invalid(store, session):
+    # Force session to EXITED (terminal).
+    store.update_session_status(session.id, LifecycleState.EXITED)
+    # EXITED -> IDLE should fail.
+    result = transition_status(store, session.id, LifecycleState.IDLE)
+    assert result is False
+    from_db = store.get_session(session.id)
+    assert from_db.status == LifecycleState.EXITED
+
+
+def test_transition_status_missing_session(store):
+    result = transition_status(store, "nonexistent", LifecycleState.WORKING)
+    assert result is False
+
+
+
+
+
+def test_run_turn_collects_updates(mock_adapter, store, session , bus):
+    async def fake_updates():
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "hello"}}
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "world"}}
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    mock_adapter.send_prompt.return_value = PromptTurn(
+        updates=fake_updates(),
+        result=fake_result(),
+    )
+
+    async def scenario():
+        return  await run_turn(
+                adapter=mock_adapter,
+                store=store,
+                session=session,
+                prompt="fix the bug",
+                bus=bus,
+            )
+
+    collected = asyncio.run(scenario())
+    assert len(collected) == 2
+    assert collected[0].content["text"] == "hello"
+
+
+def test_run_turn_sets_status_working_then_idle(mock_adapter, store, session , bus):
+    async def fake_updates():
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "hi"}}
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    mock_adapter.send_prompt.return_value = PromptTurn(
+        updates=fake_updates(),
+        result=fake_result(),
+    )
+
+    async def scenario():
+        await run_turn(
+                adapter=mock_adapter,
+                store=store,
+                session=session,
+                prompt="fix the bug",
+                bus=bus,
+            )
+
+    asyncio.run(scenario())
+    from_db = store.get_session(session.id)
+    assert from_db.status == LifecycleState.IDLE
+
+
+def test_run_turn_calls_send_prompt_with_prompt(mock_adapter, store, session, bus):
+    async def fake_updates():
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "hi"}}
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    mock_adapter.send_prompt.return_value = PromptTurn(
+        updates=fake_updates(),
+        result=fake_result(),
+    )
+
+    async def scenario():
+        await run_turn(
+                adapter=mock_adapter,
+                store=store,
+                session=session,
+                prompt="my prompt text",
+                bus=bus,
+            )
+
+    asyncio.run(scenario())
+    mock_adapter.send_prompt.assert_called_once_with(session.id, "my prompt text")
+
+
+def test_run_turn_handles_empty_updates(mock_adapter, store, session , bus):
+    async def fake_updates():
+        return
+        yield  # make it an async generator
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    mock_adapter.send_prompt.return_value = PromptTurn(
+        updates=fake_updates(),
+        result=fake_result(),
+    )
+
+    async def scenario():
+        collected =  await run_turn(
+                adapter=mock_adapter,
+                store=store,
+                session=session,
+                prompt="fix the bug",
+                bus=bus,
+            )
+        return collected
+
+    collected = asyncio.run(scenario())
+    assert collected == []
+
+
+
+def test_run_turn_collects_out_of_band(mock_adapter, store, session, bus):
+    async def fake_updates():
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "during turn"}}
+
+    async def fake_out_of_band():
+        yield {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "after turn"}}
+
+    async def fake_result():
+        return PromptTurnOutcome(stop_reason="end_turn")
+
+    mock_adapter.send_prompt.return_value = PromptTurn(
+        updates=fake_updates(),
+        result=fake_result(),
+        out_of_band=fake_out_of_band(),
+    )
+
+    async def scenario():
+        return await run_turn(
+            adapter=mock_adapter,
+            store=store,
+            session=session,
+            prompt="hello",
+            bus=bus,
+        )
+
+    collected = asyncio.run(scenario())
+    assert len(collected) == 2
+    assert collected[0].content["text"] == "during turn"
+    assert collected[1].content["text"] == "after turn"
